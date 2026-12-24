@@ -1,0 +1,2386 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f1f4f8">
+<title>Портал УКиА КГБ</title>
+<style>
+:root{
+  --bg:#f1f4f8;
+  --card:#ffffff;
+  --surface:#f7f9fc;
+  --surface-2:#eef2f7;
+  --line:#d8e0ea;
+  --line-strong:#c4cfdd;
+  --text:#1d2735;
+  --muted:#5c6b7e;
+  --brand:#223a56;
+  --brand-hover:#2c4a6d;
+  --gold:#9a742b;
+  --gold-bg:#fbf5e8;
+  --gold-line:#e6d3a7;
+  --green:#1e6f4f;
+  --green-bg:#e7f6ee;
+  --green-line:#c2e6d3;
+  --red:#a63636;
+  --red-bg:#fdf0f0;
+  --red-line:#f0caca;
+  --radius:12px;
+  --shadow:0 6px 24px rgba(23,40,59,.07);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  min-height:100vh;
+}
+.wrap{width:min(820px,100% - 28px);margin:0 auto;padding:24px 0 42px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.emblem{
+  width:44px;height:44px;
+  border:1px solid var(--gold-line);
+  border-radius:10px;
+  display:grid;place-items:center;
+  color:var(--gold);
+  font-weight:800;letter-spacing:1px;
+  background:#fff;
+  box-shadow:0 2px 6px rgba(23,40,59,.05);
+}
+.eyebrow{font-size:11px;letter-spacing:1.4px;color:var(--gold);text-transform:uppercase;font-weight:700}
+.brand{font-weight:700;font-size:15px;color:var(--text)}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:clamp(20px,4vw,32px);
+  box-shadow:var(--shadow);
+}
+.hidden{display:none!important}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:8px 0 10px}
+h2{font-size:clamp(20px,3.6vw,26px);line-height:1.3;margin:0 0 14px}
+p{color:var(--muted);margin:0 0 14px}
+.small{font-size:13px;color:var(--muted);line-height:1.45}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.field input,.field textarea,.field select{
+  width:100%;min-height:44px;padding:10px 12px;
+  border:1px solid var(--line-strong);border-radius:8px;
+  background:#fff;color:var(--text);font:inherit;font-size:15px;
+}
+.field textarea{min-height:70px;resize:vertical}
+button{font:inherit;cursor:pointer;border:0;transition:background .15s,opacity .15s}
+button:disabled{opacity:.55;cursor:not-allowed}
+.primary{
+  background:var(--brand);color:#fff;font-weight:700;
+  border-radius:9px;padding:13px 20px;min-height:48px;
+}
+.primary:hover:not(:disabled){background:var(--brand-hover)}
+.secondary{
+  background:var(--surface-2);color:var(--text);
+  border:1px solid var(--line-strong);
+  border-radius:9px;padding:12px 18px;min-height:48px;font-weight:600;
+}
+.secondary:hover:not(:disabled){background:#e3e9f1}
+.actions-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.link-box{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.link-box input{
+  flex:1;min-width:220px;min-height:44px;padding:10px 12px;
+  border:1px solid var(--line-strong);border-radius:8px;
+  background:var(--surface);font:13px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.stat{padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.stat b{display:block;font-size:17px;color:var(--gold)}
+.stat span{font-size:12px;color:var(--muted)}
+.badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:7px 14px;border-radius:99px;font-size:13px;font-weight:700;
+}
+.b-wait{background:var(--surface-2);color:var(--muted);border:1px solid var(--line-strong)}
+.b-active{background:var(--gold-bg);color:#8a6420;border:1px solid var(--gold-line)}
+.b-done{background:var(--green-bg);color:var(--green);border:1px solid var(--green-line)}
+.b-err{background:var(--red-bg);color:var(--red);border:1px solid var(--red-line)}
+.dot{width:9px;height:9px;border-radius:50%;background:currentColor}
+.progress{height:7px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:14px 0 18px}
+.progress>div{height:100%;background:var(--gold);width:0;transition:width .25s ease}
+.qmeta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px;background:var(--surface-2);color:#3c4b5e}
+.pill.easy{color:var(--green);background:var(--green-bg)}
+.pill.medium{color:#8a6420;background:var(--gold-bg)}
+.pill.hard{color:var(--red);background:var(--red-bg)}
+.instr-box{
+  margin-top:16px;padding:14px 16px;
+  background:var(--surface);border:1px solid var(--line);
+  border-left:4px solid var(--brand);border-radius:8px;
+}
+.instr-title{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--brand);font-weight:800;margin-bottom:6px}
+.instr-ans{font-size:14px;color:var(--text);font-weight:600;margin-bottom:4px}
+.instr-src{font-size:12px;color:var(--muted)}
+.log-box{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.log-item{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.report-ta{
+  width:100%;resize:vertical;padding:12px;margin-top:10px;
+  border:1px solid var(--line-strong);border-radius:8px;
+  background:var(--surface);font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.err-box{
+  padding:14px 16px;border-radius:10px;
+  background:var(--red-bg);border:1px solid var(--red-line);color:var(--red);
+}
+#firebaseError{margin-bottom:16px}
+@media(max-width:600px){
+  .grid-2,.stats{grid-template-columns:1fr}
+}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="emblem">КГБ</div>
+    <div>
+      <div class="eyebrow">Единый ведомственный устав</div>
+      <div class="brand">Портал УКиА КГБ</div>
+    </div>
+  </header>
+
+  <div id="firebaseError" class="err-box hidden" role="alert" aria-live="polite"></div>
+
+  <section id="instructorGate" class="card">
+    <div class="eyebrow">Панель инструктора</div>
+    <h1>Вход инструктора</h1>
+    <form id="instructorGateForm">
+      <div class="field">
+          <label for="instructorEmail">Почта</label>
+          <input id="instructorEmail" type="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="instructorPin">Пароль</label>
+          <input id="instructorPin" type="password" autocomplete="current-password" required>
+        </div>
+      <p id="instructorGateErr" class="small hidden" style="color:var(--red);font-weight:700">Неверная почта или пароль.</p>
+      <div class="actions-row">
+        <button class="primary" type="submit">Войти</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="candidatePassword" class="card hidden">
+    <div class="eyebrow">Проверка ссылки</div>
+    <h1>Введите пароль аттестации</h1>
+    <p>Получите пароль у инструктора. Ввод пароля не расходует одноразовую ссылку.</p>
+    <div class="field">
+      <label for="candidatePasswordInput">Пароль</label>
+      <input id="candidatePasswordInput" type="password" autocomplete="current-password">
+    </div>
+    <p id="candidatePasswordErr" class="small hidden" style="color:var(--red);font-weight:700"></p>
+    <div class="actions-row">
+      <button id="verifyCandidatePasswordBtn" class="primary" type="button">Продолжить</button>
+    </div>
+  </section>
+
+  <!-- 1. ЭКРАН ПРОВЕРЯЮЩЕГО: только создание экзамена (без «Начать тест») -->
+  <section id="examinerSetup" class="card hidden">
+    <div class="eyebrow">Панель инструктора</div>
+    <h1>Создание аттестации</h1>
+    <p>Укажите данные и сформируйте одноразовую ссылку (на 1 переход). После перехода стажёра ссылка сгорает для других.</p>
+    <div class="field" style="margin:16px 0">
+      <label for="candidateInput">Стажёр *</label>
+      <input id="candidateInput" type="text" maxlength="60" placeholder="Никнейм стажёра">
+    </div>
+    <p id="setupErr" class="small hidden" style="color:var(--red);font-weight:700">Укажите никнейм стажёра.</p>
+    <div class="field" style="margin:16px 0">
+      <label for="examPasswordInput">Пароль для стажёра *</label>
+      <input id="examPasswordInput" type="password" maxlength="100" autocomplete="new-password" placeholder="Задайте пароль и передайте его стажёру">
+    </div>
+    <p id="examPasswordErr" class="small hidden" style="color:var(--red);font-weight:700">Задайте пароль для стажёра.</p>
+    <div class="actions-row">
+      <button id="createExamBtn" class="primary" type="button">Создать аттестацию</button>
+      <button id="openBankSetupBtn" class="secondary" type="button">Банк вопросов</button>
+      <button id="openHistoryBtn" class="secondary" type="button">Архив тестов</button>
+    </div>
+  </section>
+
+  <!-- 2. ЭКРАН НАБЛЮДАТЕЛЯ (ИНСТРУКТОРА): ссылка + live-ответы + подсказки из банка -->
+  <section id="observerPanel" class="card hidden">
+    <div class="eyebrow">Наблюдатель · Аттестация <span id="obsCode"></span></div>
+    <h2>Контроль прохождения</h2>
+    <div class="link-box">
+      <input id="obsLinkInput" type="text" readonly>
+      <button id="copyLinkBtn" class="primary" type="button">Копировать ссылку</button>
+    </div>
+    <div id="copyLinkMsg" class="small"></div>
+    <div id="obsPasswordDisplay" class="small"></div>
+
+    <div class="stats">
+      <div class="stat"><b id="obsState">Ожидание</b><span>статус ссылки</span></div>
+      <div class="stat"><b id="obsCand">—</b><span>стажёр</span></div>
+      <div class="stat"><b id="obsScore">0 / 100</b><span>текущий балл</span></div>
+    </div>
+    <span id="obsBadge" class="badge b-wait"><span class="dot"></span>Ссылка готова (1 переход)</span>
+
+    <div id="obsLiveHint" class="instr-box hidden">
+      <div class="instr-title">Текущий вопрос стажёра (справка из банка)</div>
+      <div id="obsQText" style="font-weight:700;margin-bottom:6px"></div>
+      <div id="obsAnsText" class="instr-ans"></div>
+      <div id="obsSrcText" class="instr-src"></div>
+    </div>
+
+    <div id="obsLog" class="log-box">
+      <div class="small">Ответы стажёра будут появляться здесь в реальном времени.</div>
+    </div>
+
+    <div id="obsReportWrap" class="log-box hidden">
+      <h3>Итоговый отчёт</h3>
+      <textarea id="obsReportTa" class="report-ta" readonly rows="11"></textarea>
+      <div class="actions-row">
+        <button id="copyReportBtn" class="primary" type="button">Копировать отчёт</button>
+        <span id="copyReportMsg" class="small"></span>
+      </div>
+    </div>
+
+    <div class="actions-row">
+      <button id="openBankObsBtn" class="secondary" type="button">Банк вопросов</button>
+      <button id="newExamBtn" class="secondary" type="button">Вернуться в главное меню</button>
+    </div>
+  </section>
+
+
+  <!-- БАНК ВОПРОСОВ ДЛЯ ИНСТРУКТОРА -->
+  <section id="bankModal" class="card hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div>
+        <div class="eyebrow">Справочник инструктора</div>
+        <h2 style="margin:2px 0 0">Банк вопросов</h2>
+      </div>
+      <button id="closeBankBtn" class="secondary" type="button">← Назад</button>
+    </div>
+    <div class="grid-2" style="margin-top:14px">
+      <div class="field">
+        <label for="bankSearchInput">Поиск</label>
+        <input id="bankSearchInput" type="search" placeholder="Вопрос, ответ или раздел...">
+      </div>
+      <div class="field">
+        <label for="bankFilterSelect">Тип</label>
+        <select id="bankFilterSelect">
+          <option value="all">Все вопросы</option>
+          <option value="easy">Лёгкие</option>
+          <option value="medium">Средние</option>
+          <option value="hard">Сложные</option>
+        </select>
+        <details id="bankSections"><summary>Разделы: все</summary><div></div></details>
+      </div>
+    </div>
+    <div id="bankCountLabel" class="small" style="font-weight:700;margin-bottom:8px"></div>
+    <div id="bankListContainer" class="log-box" style="margin-top:0;border-top:0;padding-top:0;max-height:520px;overflow:auto"></div>
+  </section>
+
+  <!-- 3. ЭКРАН СТАЖЁРА: только вопрос, поле/вариант ответа и кнопка «Дальше» -->
+  <section id="candidateQuiz" class="card hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <span id="candCounter" class="small" style="font-weight:700">Вопрос 1 из 25</span>
+      <span id="candNameTag" class="pill"></span>
+    </div>
+    <div class="progress"><div id="candProgress"></div></div>
+    <h2 id="candQuestion"></h2>
+    <div class="field">
+      <label for="candAnswer">Ваш ответ</label>
+      <textarea id="candAnswer" placeholder="Введите ответ..."></textarea>
+    </div>
+    <div class="actions-row">
+      <button id="nextBtn" class="primary" type="button">Дальше</button>
+    </div>
+  </section>
+
+  <!-- 4. ФИНАЛ СТАЖЁРА -->
+  <section id="candidateDone" class="card hidden" style="text-align:center">
+    <div class="eyebrow">Аттестация завершена</div>
+    <h2>Ответы отправлены инструктору</h2>
+    <p>Ожидайте решения проверяющего. Повторный вход по этой ссылке заблокирован.</p>
+  </section>
+
+  <!-- 5. БЛОКИРОВКА ССЫЛКИ -->
+  <section id="blockedView" class="card hidden">
+    <div class="err-box">
+      <b>Ссылка недоступна.</b> <span id="blockedReason">Эта одноразовая ссылка уже использована или недействительна.</span>
+    </div>
+  </section>
+</main>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCulugE8lsAenYxiDCeRvE6f1L2-CLoQyA",
+  authDomain: "test-kursant.firebaseapp.com",
+  databaseURL: "https://test-kursant-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "test-kursant",
+  storageBucket: "test-kursant.firebasestorage.app",
+  messagingSenderId: "963947328019",
+  appId: "1:963947328019:web:d07a54e84c479165cf45e6",
+  measurementId: "G-CPKYEVLVH5"
+};
+
+let db = null;
+let dbOk = false;
+let firebaseInitError = null;
+try {
+  if (typeof firebase !== "undefined" && firebaseConfig.databaseURL) {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    dbOk = true;
+  }
+} catch (e) {
+  firebaseInitError = e;
+}
+
+const sourceFacts = [];
+const mandatoryQuestions = [];
+const weights = { easy: 3, medium: 5, hard: 10 };
+
+const bank = [];
+for (const fact of sourceFacts) {
+  for (const [d, prompts] of Object.entries({ easy: fact.easy, medium: fact.medium, hard: fact.hard })) {
+    for (const q of prompts) {
+      bank.push({ d, t: fact.t, q, a: fact.answer, e: fact.e });
+    }
+  }
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function randomInt(max) {
+  const range = 0x100000000;
+  const limit = Math.floor(range / max) * max;
+  const value = new Uint32Array(1);
+  do crypto.getRandomValues(value); while (value[0] >= limit);
+  return value[0] % max;
+}
+
+function buildQuestionSet() {
+  const mand = mandatoryQuestions.map((x, i) => ({
+    kind: "mandatory",
+    index: i,
+    d: "mandatory",
+    t: "Бланк обзвона · Обязательный",
+    q: x.q,
+    a: x.a,
+    e: "Обязательный вопрос (оценивается отдельно)",
+    max: 0
+  }));
+  const main = shuffle([
+    ...shuffle(bank.filter(x => x.d === "easy")).slice(0, 10),
+    ...shuffle(bank.filter(x => x.d === "medium")).slice(0, 6),
+    ...shuffle(bank.filter(x => x.d === "hard")).slice(0, 4)
+  ]).map((x, i) => ({
+    kind: "main",
+    index: i,
+    d: x.d,
+    t: `Банк устава · ${x.t}`,
+    q: x.q,
+    a: x.a,
+    e: x.e,
+    max: weights[x.d],
+    key: x.key || null
+  }));
+  return [...mand, ...main];
+}
+
+function scoreAnswer(q, text) {
+  if (q.kind === "mandatory" || !q.max) return 0;
+  const clean = (text || "").toLowerCase().replace(/[^а-яёa-z0-9]+/gi, " ").trim();
+  if (!clean) return 0;
+  if (q.key) return new RegExp(q.key, "i").test(text.trim()) ? q.max : 0;
+  const tokens = q.a.toLowerCase().split(/[^а-яёa-z0-9]+/i).filter(w => w.length >= 4);
+  if (!tokens.length) return 0;
+  const hits = tokens.filter(w => clean.includes(w)).length;
+  const ratio = hits / tokens.length;
+  if (ratio >= 0.55) return q.max;
+  if (ratio >= 0.25) return Math.max(1, Math.round(q.max * 0.5));
+  return 0;
+}
+
+const $ = id => document.getElementById(id);
+const INSTRUCTOR_UID = "sIxJDMhiziandg4n6Wimv3pU0d82";
+const HEAD = INSTRUCTOR_UID;
+let instructorUnlocked = false;
+let pendingCandidatePasswordHash = "";
+
+function bytesToHex(bytes) {
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashExamPassword(value) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(value), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 310000 }, key, 256);
+  return `pbkdf2$310000$${bytesToHex(salt)}$${bytesToHex(new Uint8Array(bits))}`;
+}
+
+async function verifyExamPassword(value, encoded) {
+  if (/^[a-f0-9]{64}$/i.test(encoded || "")) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+    return bytesToHex(new Uint8Array(digest)) === encoded.toLowerCase();
+  }
+  const [, algorithm, iterations, saltHex, expected] = /^([a-z0-9]+)\$(\d+)\$([a-f0-9]+)\$([a-f0-9]+)$/i.exec(encoded || "") || [];
+  if (algorithm !== "pbkdf2" || Number(iterations) !== 310000 || saltHex.length !== 32 || expected.length !== 64) return false;
+  const salt = new Uint8Array(saltHex.match(/../g).map(byte => parseInt(byte, 16)));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(value), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: Number(iterations) }, key, 256);
+  return bytesToHex(new Uint8Array(bits)) === expected;
+}
+
+/* Сессия стажёра: пароль вводится один раз. В localStorage хранится только производный токен (не пароль). */
+function examSessionKey(code) {
+  return `kgb_exam_auth_${code}`;
+}
+async function makeExamSessionToken(code, passwordHash) {
+  const data = new TextEncoder().encode(`kgb-exam-v1|${code}|${passwordHash || ""}`);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return bytesToHex(new Uint8Array(digest));
+}
+async function saveExamSession(code, passwordHash) {
+  try {
+    localStorage.setItem(examSessionKey(code), await makeExamSessionToken(code, passwordHash));
+  } catch (e) {}
+}
+async function hasValidExamSession(code, passwordHash) {
+  try {
+    const stored = localStorage.getItem(examSessionKey(code));
+    if (!stored || !passwordHash) return false;
+    return stored === await makeExamSessionToken(code, passwordHash);
+  } catch (e) {
+    return false;
+  }
+}
+
+async function getAccountClaims(user) {
+  return user.uid === INSTRUCTOR_UID ? { head: true } : {};
+}
+
+function clearFirebaseError() {
+  const box = $("firebaseError");
+  box.textContent = "";
+  box.classList.add("hidden");
+}
+
+function showFirebaseError(error, operation) {
+  const box = $("firebaseError");
+  const code = error && error.code ? String(error.code) : "";
+  const message = error && error.message ? String(error.message) : String(error || "Неизвестная ошибка");
+  const permissionDenied = /permission_denied|permission denied/i.test(`${code} ${message}`);
+  const hint = permissionDenied
+    ? "Проверьте Firebase Console → Realtime Database → Rules: для этого действия нужны разрешения на чтение и запись; если включена авторизация, пользователь должен войти."
+    : "Проверьте подключение к интернету, URL базы данных и доступность Firebase.";
+  console.error(`Firebase (${operation}):`, error);
+  box.textContent = `Ошибка Firebase (${operation})${code ? ` · ${code}` : ""}: ${message}. ${hint}`;
+  box.classList.remove("hidden");
+}
+
+let prevView = "examinerSetup";
+const showOnly = id => {
+  const views = ["instructorGate", "candidatePassword", "examinerSetup", "observerPanel", "bankModal", "candidateQuiz", "candidateDone", "blockedView"];
+  const cur = views.find(v => !$(v).classList.contains("hidden"));
+  if (id === "bankModal" && cur && cur !== "bankModal") prevView = cur;
+  views.forEach(v => {
+    $(v).classList.toggle("hidden", v !== id);
+  });
+};
+
+$("instructorGateForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  $("instructorGateErr").classList.add("hidden");
+  try {
+    await firebase.auth().signInWithEmailAndPassword($("instructorEmail").value.trim(), $("instructorPin").value);
+    $("instructorPin").value = "";
+  } catch (error) {
+    $("instructorGateErr").textContent = `Не удалось войти: проверьте почту и пароль (${error.code || "нет связи"}).`;
+    $("instructorGateErr").classList.remove("hidden");
+  }
+});
+
+function genCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const values = crypto.getRandomValues(new Uint32Array(32));
+  return Array.from(values, value => chars[value % chars.length]).join("");
+}
+
+function isValidExamCode(code) {
+  return /^(?:[A-Z0-9]{6}|[A-HJ-NP-Z2-9]{32})$/.test(code);
+}
+
+function makeInviteUrl(code) {
+  const base = window.location.origin + window.location.pathname;
+  return `${base}?exam=${encodeURIComponent(code)}`;
+}
+
+let obsRef = null;
+let currentCode = "";
+let candQuestions = [];
+let candIdx = 0;
+let candAnswers = [];
+let candMeta = { candidate: "" };
+let candFinished = false;
+
+function setObsBadge(mode, text) {
+  const b = $("obsBadge");
+  b.className = `badge ${mode}`;
+  const dot = document.createElement("span");
+  dot.className = "dot";
+  b.replaceChildren(dot, document.createTextNode(text));
+}
+
+function attachObserverListener(code) {
+  if (!dbOk || !db) return;
+  if (obsRef) obsRef.off();
+  obsRef = db.ref("exams/" + code);
+  obsRef.on("value", snap => {
+    const d = snap.val();
+    if (!d) return;
+    $("obsCand").textContent = d.candidate || "—";
+    const total = typeof d.score === "number" ? d.score : 0;
+    $("obsScore").textContent = `${total} / 100`;
+
+    if (d.status === "finished") {
+      if (d.kicked) {
+        $("obsState").textContent = "Прерван";
+        setObsBadge("b-err", "Аттестация прервана (стажёр покинул тест)");
+      } else {
+        $("obsState").textContent = "Завершён";
+        setObsBadge("b-done", "Стажёр завершил экзамен (ссылка сгорела)");
+      }
+    } else if (d.status === "claimed" || d.status === "started") {
+      $("obsState").textContent = "В процессе";
+      setObsBadge("b-active", "Стажёр перешёл по ссылке и отвечает");
+    } else {
+      $("obsState").textContent = "Ожидание";
+      setObsBadge("b-wait", "Ссылка готова (1 переход)");
+    }
+
+    const qs = Array.isArray(d.questions) ? d.questions : [];
+    const curQ = qs[d.currentIndex || 0];
+    if (curQ && d.status !== "finished") {
+      $("obsLiveHint").classList.remove("hidden");
+      $("obsQText").textContent = `${(d.currentIndex || 0) + 1}. ${curQ.q}`;
+      $("obsAnsText").textContent = `Правильный ответ: ${curQ.a}`;
+      $("obsSrcText").textContent = `Источник: ${curQ.t}${curQ.e ? " · " + curQ.e : ""}`;
+    } else if (d.status === "finished") {
+      $("obsLiveHint").classList.add("hidden");
+    }
+
+    const ans = Array.isArray(d.answers) ? d.answers : [];
+    if (ans.length) {
+      const log = $("obsLog");
+      log.replaceChildren();
+      ans.forEach((item, i) => {
+        const row = document.createElement("div");
+        row.className = "log-item";
+        const question = document.createElement("div");
+        const questionText = document.createElement("b");
+        questionText.textContent = `${i + 1}. ${item.q || ""}`;
+        question.append(questionText);
+        const answer = document.createElement("div");
+        answer.className = "small";
+        answer.textContent = `Ответ стажёра: ${item.userAnswer || "(пусто)"}`;
+        const expected = document.createElement("div");
+        expected.className = "small";
+        expected.style.color = "var(--green)";
+        expected.textContent = `Эталон (${item.t || ""}): ${item.expectedAnswer || ""} · Баллы: ${item.awarded || 0}/${item.max || 0}`;
+        row.append(question, answer, expected);
+        log.append(row);
+      });
+    }
+
+    if (d.status === "finished" && d.report) {
+      $("obsReportWrap").classList.remove("hidden");
+      $("obsReportTa").value = d.report;
+    }
+  }, error => showFirebaseError(error, "получение обновлений экзамена"));
+}
+
+$("createExamBtn").addEventListener("click", async () => {
+  if (!instructorUnlocked) {
+    showOnly("instructorGate");
+    return;
+  }
+  clearFirebaseError();
+  const candidate = $("candidateInput").value.trim();
+  const examPassword = $("examPasswordInput").value.trim();
+  if (!candidate) {
+    $("setupErr").classList.remove("hidden");
+    return;
+  }
+  $("setupErr").classList.add("hidden");
+  if (!examPassword) {
+    $("examPasswordErr").classList.remove("hidden");
+    return;
+  }
+  $("examPasswordErr").classList.add("hidden");
+  if (!dbOk || !db) {
+    showFirebaseError(firebaseInitError || new Error("SDK Firebase не загружен или база данных не настроена."), "инициализация");
+    return;
+  }
+  const button = $("createExamBtn");
+  if (!bank.length) return alert("Банк вопросов ещё не загружен в базу.");
+  button.disabled = true;
+  const taken = await window.findAttested(candidate);
+  if (taken) { button.disabled = false; return alert(`${taken.nick} уже аттестован (${taken.score}/100). Сначала отмените аттестацию.`); }
+  const code = genCode();
+  const questions = buildQuestionSet();
+  try {
+    const payload = {
+      code,
+      createdAt: Date.now(),
+      candidate,
+      passwordHash: await hashExamPassword(examPassword),
+      status: "created",
+      claimed: false,
+      used: false,
+      currentIndex: 0,
+      score: 0,
+      questions: await window.publish(code, questions),
+      answers: [],
+      creator: await window.getCreator()
+    };
+    await db.ref("exams/" + code).set(payload);
+    currentCode = code;
+    $("obsCode").textContent = "#" + code;
+    $("obsLinkInput").value = makeInviteUrl(code);
+    $("obsPasswordDisplay").textContent = `Пароль для стажёра: ${examPassword}`;
+    $("obsCand").textContent = candidate;
+    $("obsScore").textContent = "0 / 100";
+    $("obsReportWrap").classList.add("hidden");
+    $("obsLiveHint").classList.add("hidden");
+    $("obsLog").innerHTML = '<div class="small">Ответы стажёра будут появляться здесь в реальном времени.</div>';
+    setObsBadge("b-wait", "Ссылка готова (1 переход)");
+    attachObserverListener(code);
+    showOnly("observerPanel");
+  } catch (error) {
+    showFirebaseError(error, "создание экзамена");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("copyLinkBtn").addEventListener("click", async () => {
+  const val = $("obsLinkInput").value;
+  try {
+    await navigator.clipboard.writeText(val);
+    $("copyLinkMsg").textContent = "Ссылка скопирована.";
+  } catch (e) {
+    $("obsLinkInput").select();
+    document.execCommand("copy");
+    $("copyLinkMsg").textContent = "Ссылка скопирована.";
+  }
+});
+
+$("copyReportBtn").addEventListener("click", async () => {
+  const val = $("obsReportTa").value;
+  try {
+    await navigator.clipboard.writeText(val);
+    $("copyReportMsg").textContent = "Отчёт скопирован.";
+  } catch (e) {
+    $("obsReportTa").select();
+    document.execCommand("copy");
+    $("copyReportMsg").textContent = "Отчёт скопирован.";
+  }
+});
+
+$("newExamBtn").addEventListener("click", () => {
+  if (!instructorUnlocked) return showOnly("instructorGate");
+  if (obsRef) obsRef.off();
+  $("obsPasswordDisplay").textContent = "";
+  $("examPasswordInput").value = "";
+  showOnly("examinerSetup");
+});
+
+function renderInstructorBank() {
+  const qText = ($("bankSearchInput").value || "").trim().toLowerCase();
+  const filter = $("bankFilterSelect").value;
+  const items = [];
+
+  const panel = $("bankSections").lastElementChild;
+  if (!panel.children.length) [...new Set(bank.map(b => b.t))].forEach(t => {
+    const line = document.createElement("label"), check = document.createElement("input");
+    check.type = "checkbox"; check.value = t;
+    check.onchange = renderInstructorBank;
+    line.append(check, t);
+    panel.append(line);
+  });
+  const picked = new Set([...panel.querySelectorAll("input:checked")].map(c => c.value));
+  $("bankSections").firstElementChild.textContent = picked.size ? `Разделы: выбрано ${picked.size}` : "Разделы: все";
+  if (true) {
+    bank.forEach(b => {
+      if ((filter !== "all" && b.d !== filter) || (picked.size && !picked.has(b.t))) return;
+      const label = b.d === "easy" ? "Лёгкий" : b.d === "medium" ? "Средний" : "Сложный";
+      items.push({ tag: label, cls: b.d, topic: b.t, q: b.q, a: b.a, e: b.e });
+    });
+  }
+
+  const filtered = qText
+    ? items.filter(it => `${it.q} ${it.a} ${it.topic} ${it.e}`.toLowerCase().includes(qText))
+    : items;
+
+  $("bankCountLabel").textContent = `Показано: ${filtered.length}`;
+  const container = $("bankListContainer");
+  container.replaceChildren();
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "small";
+    empty.textContent = "Ничего не найдено.";
+    container.append(empty);
+    return;
+  }
+  filtered.forEach(it => {
+    const row = document.createElement("div");
+    row.className = "log-item";
+    const meta = document.createElement("div");
+    meta.className = "qmeta";
+    meta.style.marginBottom = "6px";
+    const level = document.createElement("span");
+    level.className = `pill ${it.cls}`;
+    level.textContent = it.tag;
+    const topic = document.createElement("span");
+    topic.className = "pill";
+    topic.textContent = it.topic;
+    meta.append(level, topic);
+    const question = document.createElement("div");
+    const bold = document.createElement("b");
+    bold.textContent = it.q;
+    question.append(bold);
+    const answer = document.createElement("div");
+    answer.className = "small";
+    answer.style.cssText = "color:var(--green);margin-top:4px";
+    answer.textContent = `Эталон: ${it.a}`;
+    row.append(meta, question, answer);
+    if (it.e) {
+      const explanation = document.createElement("div");
+      explanation.className = "small";
+      explanation.textContent = it.e;
+      row.append(explanation);
+    }
+    container.append(row);
+  });
+}
+
+$("openBankSetupBtn").addEventListener("click", () => {
+  if (!instructorUnlocked) return showOnly("instructorGate");
+  renderInstructorBank();
+  showOnly("bankModal");
+});
+$("openBankObsBtn").addEventListener("click", () => {
+  if (!instructorUnlocked) return showOnly("instructorGate");
+  renderInstructorBank();
+  showOnly("bankModal");
+});
+$("closeBankBtn").addEventListener("click", () => {
+  showOnly(prevView || "examinerSetup");
+});
+$("bankSearchInput").addEventListener("input", renderInstructorBank);
+$("bankFilterSelect").addEventListener("change", renderInstructorBank);
+
+// --- Режим стажёра по одноразовой ссылке ?exam=CODE ---
+const requestedExamCode = new URLSearchParams(window.location.search).get("exam") || "";
+const invalidExamCode = !!requestedExamCode && !isValidExamCode(requestedExamCode);
+const examCode = invalidExamCode ? "" : requestedExamCode;
+
+function showCandidateQuiz(data) {
+  candMeta = { candidate: data.candidate || "" };
+  candQuestions = Array.isArray(data.questions) && data.questions.length ? data.questions : buildQuestionSet();
+  candIdx = data.currentIndex || 0;
+  candAnswers = Array.isArray(data.answers) ? data.answers : [];
+  $("candNameTag").textContent = candMeta.candidate || "Стажёр";
+  showOnly("candidateQuiz");
+  renderCandidateStep();
+}
+
+async function claimExamForCandidate(passwordHash) {
+  const ref = db.ref("exams/" + currentCode);
+  const tx = await ref.transaction(curr => {
+    if (!curr || curr.passwordHash !== passwordHash) return;
+    // Разрешаем вход: первый раз или после сброса на пересдачу
+    if (curr.status === "finished") return;
+    if (curr.claimed && curr.used && curr.status === "started") {
+      // Уже идёт попытка — можно продолжить (обновление страницы)
+      return curr;
+    }
+    if (curr.used && curr.claimed && curr.status !== "created" && curr.status !== "retake_ready") return;
+    curr.claimed = true;
+    curr.used = true;
+    curr.status = "started";
+    curr.claimedAt = Date.now();
+    return curr;
+  });
+  return tx;
+}
+
+$("verifyCandidatePasswordBtn").addEventListener("click", async () => {
+  const password = $("candidatePasswordInput").value.trim();
+  const error = $("candidatePasswordErr");
+  if (!password) {
+    error.textContent = "Введите пароль, который выдал инструктор.";
+    error.classList.remove("hidden");
+    return;
+  }
+
+  const button = $("verifyCandidatePasswordBtn");
+  button.disabled = true;
+  error.classList.add("hidden");
+  clearFirebaseError();
+  try {
+    if (!await verifyExamPassword(password, pendingCandidatePasswordHash)) {
+      error.textContent = "Неверный пароль.";
+      error.classList.remove("hidden");
+      $("candidatePasswordInput").select();
+      return;
+    }
+
+    const upgradedPasswordHash = pendingCandidatePasswordHash;
+
+      await saveExamSession(currentCode, upgradedPasswordHash);
+
+    const tx = await claimExamForCandidate(upgradedPasswordHash);
+    const data = tx.snapshot.val();
+    if (!data || !tx.committed) {
+      // Возможно экзамен уже завершён — покажем соответствующий экран
+      if (data && data.status === "finished") {
+        candFinished = true;
+        candMeta = { candidate: data.candidate || "" };
+        showOnly("candidateDone");
+        return;
+      }
+      $("blockedReason").textContent = "Эта одноразовая ссылка уже использована или недействительна.";
+      showOnly("blockedView");
+      return;
+    }
+    showCandidateQuiz(data);
+  } catch (firebaseError) {
+    $("blockedReason").textContent = "Не удалось проверить пароль или ссылку из-за ошибки Firebase.";
+    showOnly("blockedView");
+    showFirebaseError(firebaseError, "проверка пароля экзамена");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function renderCandidateStep() {
+  const q = candQuestions[candIdx];
+  $("candCounter").textContent = `Вопрос ${candIdx + 1} из ${candQuestions.length}`;
+  $("candProgress").style.width = `${(candIdx / candQuestions.length) * 100}%`;
+  $("candQuestion").textContent = q.q;
+  $("candAnswer").value = "";
+  $("candAnswer").focus();
+}
+
+async function finishCandidateExam(answers) {
+  // Сразу помечаем завершённым, чтобы live/visibility больше не писали в Firebase
+  candFinished = true;
+  candAnswers = answers;
+  const score = Math.min(100, answers.reduce((s, x) => s + (x.awarded || 0), 0));
+  const reportLines = [
+    `ОТЧЁТ ПО ЭКЗАМЕНУ #${currentCode}`,
+    `Дата: ${new Date().toLocaleString("ru-RU")}`,
+    `Стажёр: ${candMeta.candidate}`,
+    `Итоговый балл (основной блок): ${score} / 100`,
+    ""
+  ];
+  answers.forEach((x, i) => {
+    reportLines.push(`${i + 1}. ${x.q}`);
+    reportLines.push(`Ответ: ${x.userAnswer || "(пусто)"}`);
+    reportLines.push(`Эталон (${x.t}): ${x.expectedAnswer} · ${x.awarded}/${x.max || 0}`);
+    reportLines.push("");
+  });
+  await db.ref("exams/" + currentCode).update({
+    status: "finished",
+    used: true,
+    kicked: null,
+    finishedAt: Date.now(),
+    score,
+    answers,
+    report: reportLines.join("\n"),
+    live: null
+  });
+  showOnly("candidateDone");
+}
+
+$("nextBtn").addEventListener("click", async () => {
+  if (candFinished) return;
+  clearFirebaseError();
+  const q = candQuestions[candIdx];
+  const userAnswer = $("candAnswer").value.trim();
+  const awarded = scoreAnswer(q, userAnswer);
+  const nextAnswers = [...candAnswers, {
+    q: q.q,
+    t: q.t,
+    expectedAnswer: q.a,
+    userAnswer,
+    awarded,
+    max: q.max || 0
+  }];
+  const nextIndex = candIdx + 1;
+  const score = Math.min(100, nextAnswers.reduce((s, x) => s + (x.awarded || 0), 0));
+  const button = $("nextBtn");
+  button.disabled = true;
+  try {
+    if (nextIndex >= candQuestions.length) {
+      await finishCandidateExam(nextAnswers);
+      return;
+    }
+    await db.ref("exams/" + currentCode).update({
+      status: "started",
+      currentIndex: nextIndex,
+      score,
+      answers: nextAnswers
+    });
+    candAnswers = nextAnswers;
+    candIdx = nextIndex;
+    renderCandidateStep();
+  } catch (error) {
+    showFirebaseError(error, "сохранение ответа");
+  } finally {
+    if (!candFinished) button.disabled = false;
+  }
+});
+
+(async function initCandidate() {
+  if (invalidExamCode) {
+    $("blockedReason").textContent = "Некорректная ссылка на экзамен.";
+    showOnly("blockedView");
+    return;
+  }
+  if (!examCode) return;
+  currentCode = examCode;
+  if (!dbOk || !db) {
+    $("blockedReason").textContent = "Не удалось подключиться к Firebase. Проверьте конфигурацию и загрузку SDK.";
+    showOnly("blockedView");
+    showFirebaseError(firebaseInitError || new Error("SDK Firebase не загружен или база данных не настроена."), "инициализация");
+    return;
+  }
+  const ref = db.ref("exams/" + examCode);
+  try {
+    clearFirebaseError();
+    const snap = await ref.once("value");
+    const examData = snap.val();
+    pendingCandidatePasswordHash = examData && examData.passwordHash;
+    if (!pendingCandidatePasswordHash) {
+      $("blockedReason").textContent = "Для этого экзамена не задан пароль. Попросите инструктора создать новую ссылку.";
+      showOnly("blockedView");
+      return;
+    }
+
+    const sessionOk = await hasValidExamSession(examCode, pendingCandidatePasswordHash);
+
+    // Уже завершённая попытка — экран результата / ожидание пересдачи
+    if (examData.status === "finished") {
+      candFinished = true;
+      candMeta = { candidate: examData.candidate || "" };
+      if (sessionOk) {
+        showOnly("candidateDone");
+        return;
+      }
+      // Без сессии тоже можно увидеть «завершено», но пересдача потребует пароль в оверлее
+      showOnly("candidateDone");
+      return;
+    }
+
+    // Есть сохранённая сессия — вход без повторного пароля
+    if (sessionOk) {
+      // Продолжение текущей попытки или старт после разрешения пересдачи
+      if (examData.status === "started" && examData.claimed) {
+        showCandidateQuiz(examData);
+        return;
+      }
+      if (examData.status === "created" || examData.status === "retake_ready" || !examData.claimed) {
+        const tx = await claimExamForCandidate(pendingCandidatePasswordHash);
+        const data = tx.snapshot.val();
+        if (data && tx.committed) {
+          showCandidateQuiz(data);
+          return;
+        }
+      }
+    }
+
+    // Нет сессии — показываем форму пароля
+    showOnly("candidatePassword");
+    $("candidatePasswordInput").focus();
+  } catch (error) {
+    $("blockedReason").textContent = "Не удалось проверить одноразовую ссылку из-за ошибки Firebase.";
+    showOnly("blockedView");
+    showFirebaseError(error, "проверка одноразовой ссылки");
+  }
+})();
+</script>
+<style>
+body{background:linear-gradient(160deg,#fff,#fbf5e8 55%,#f3e6c4) fixed}
+.card{background:rgba(255,255,255,.82);backdrop-filter:blur(8px);border:1px solid var(--gold-line)}
+.task{border:1px solid var(--gold-line);border-radius:12px;padding:12px;margin:8px 0;background:rgba(255,255,255,.7);overflow-wrap:anywhere}
+.task.now{border:2px solid var(--gold);background:var(--gold-bg)}
+.task .qmeta{margin-bottom:8px}.lbl{font-size:12px;color:var(--muted);margin-top:10px;text-transform:uppercase}
+.ans{background:var(--surface);border-radius:8px;padding:8px}.ref{color:var(--green);background:var(--green-bg);border-radius:8px;padding:8px}
+select{margin:8px 0}.task input{width:80px}.task button,.task input{margin:6px 6px 0 0}
+</style>
+<script>
+(() => {
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+const btn = (text, fn) => { const b = el("button", text, "secondary"); b.type = "button"; b.onclick = fn; return b; };
+const fail = op => e => showFirebaseError(e, op);
+const remember = code => { try { code ? localStorage.setItem("obsCode", code) : localStorage.removeItem("obsCode"); } catch (e) {} };
+$("candAnswer").maxLength = 1000;
+$("candidateInput").maxLength = 60;
+
+/* ---------- Инструктор ---------- */
+const info = el("div", "", "task"), list = el("div");
+$("obsLiveHint").before(info, list);
+const hideOld = () => ["obsLiveHint", "obsLog"].forEach(id => $(id).style.display = "none");
+hideOld();
+let data = null;
+const points = (d, i) => d.manual?.[i] ?? d.answers?.[i]?.awarded ?? 0;
+const total = d => Math.min(100, Math.round((d.answers || []).reduce((s, x, i) => s + points(d, i), 0)));
+
+const LEVEL = { mandatory: "Обязательный", easy: "Лёгкий", medium: "Средний", hard: "Сложный" };
+const filter = el("select");
+[["all", "Все вопросы"], ...Object.entries(LEVEL).filter(([k]) => k !== "mandatory"), ["open", "Только открытые"]].forEach(([v, t]) => { const o = el("option", t); o.value = v; filter.append(o); });
+list.before(filter);
+let shown = "";
+filter.onchange = () => render(shown);
+const time = t => t ? new Date(t).toLocaleTimeString("ru-RU") : "—";
+const span = ms => ms > 0 ? `${Math.floor(ms / 60000)} мин ${Math.floor(ms / 1000) % 60} сек` : "—";
+
+function render(code) {
+  shown = code;
+  const d = data, qs = d.questions || [], ans = d.answers || [], done = d.status === "finished";
+  const cur = d.currentIndex || 0, live = d.live || {}, times = d.times || {};
+  const started = d.status === "started";
+  const status = done ? (d.kicked ? "Аттестация прервана" : "Аттестация завершена") : started ? "Стажёр отвечает" : "Ссылка готова (1 переход)";
+  $("obsCand").textContent = d.candidate || "—";
+  $("obsScore").textContent = `${total(d)} / 100`;
+  $("obsState").textContent = done ? (d.kicked ? "Прерван" : "Завершён") : started ? "В процессе" : "Ожидание";
+  setObsBadge(done ? "b-done" : started ? "b-active" : "b-wait", status);
+
+  const graded = ans.map((a, i) => ({ a, p: points(d, i) })).filter(x => x.a.max);
+  const levels = ["easy", "medium", "hard"].map(l => {
+    const ids = qs.map((q, i) => q.d === l ? i : -1).filter(i => i >= 0);
+    return `${LEVEL[l]}: ${Math.round(ids.reduce((s, i) => s + points(d, i), 0))} из ${Math.round(ids.reduce((s, i) => s + qs[i].max, 0))}`;
+  });
+  info.replaceChildren(
+    el("b", `Отвечено ${ans.length} из ${qs.length}`),
+    el("div", `Полный балл: ${graded.filter(x => x.p === x.a.max).length} · частично: ${graded.filter(x => x.p > 0 && x.p < x.a.max).length} · без баллов: ${graded.filter(x => !x.p).length}`),
+    el("div", levels.join(" · ")),
+    el("div", `Начал: ${time(times[0])} · общее время: ${span((times[qs.length] || Date.now()) - (times[0] || Infinity))}`),
+    el("div", `${!started ? status : live.online === false ? "⚠ Нет связи" : live.away ? "⚠ Свернул страницу" : "✓ На странице"} · уходов со страницы: ${live.leaves || 0}`)
+  );
+  if (list.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+
+  list.replaceChildren(...qs.map((q, i) => {
+    const a = ans[i], now = started && i === cur, f = filter.value;
+    if (f !== "all" && (f === "open" ? !!q.options : q.d !== f)) return "";
+    const box = el("div", undefined, "task" + (now ? " now" : ""));
+    const meta = el("div", undefined, "qmeta");
+    const level = q.max ? `${LEVEL[q.d]} · ${q.max} б.` : LEVEL.mandatory;
+    meta.append(el("span", level, "pill " + q.d), el("span", (q.t || "").replace("Банк устава · ", "").replace(" · Обязательный", ""), "pill"),
+      el("span", a ? "Отвечен" : now ? "● Отвечает сейчас" : "Ожидает", "pill" + (a ? " easy" : now ? " medium" : "")));
+    const text = a ? a.userAnswer || "(пусто)" : now && live.i === i && live.text ? `✍ ${live.text}` : now ? "думает…" : "ещё не отвечал";
+    box.append(meta, el("b", `${i + 1}. ${q.q}`), el("div", "Ответ стажёра", "lbl"), el("div", text, "ans"),
+      el("div", "Эталон", "lbl"), el("div", q.a, "ref"));
+    if (q.options) box.append(optionsList(q, a?.userAnswer));
+    if (q.max && q.e) box.append(el("div", q.e, "small"));
+    if (a) box.append(el("div", `Время на ответ: ${span(times[i + 1] - times[i])}`, "small"));
+    if (a && q.max && !q.options) {
+      const inp = el("input");
+      inp.type = "number"; inp.step = "0.01"; inp.min = 0; inp.max = q.max; inp.value = points(d, i);
+      box.append(el("div", `Баллы: ${points(d, i)} из ${q.max}${d.manual?.[i] !== undefined ? " (изменено вручную)" : ""}`), inp, btn("Изменить балл", () => {
+        const v = Math.max(0, Math.min(q.max, Math.round((Number(inp.value) || 0) * 100) / 100));
+        inp.blur();
+        db.ref(`exams/${code}/manual/${i}`).set(v).catch(fail("изменение балла"));
+      }));
+    } else if (a && !q.max) {
+      const m = d.mark?.[i];
+      const set = v => db.ref(`exams/${code}/mark/${i}`).set(v).catch(fail("отметка"));
+      box.append(el("div", m === true ? "✓ Зачтено" : m === false ? "✗ Не зачтено" : "Не проверено"), btn("Зачесть", () => set(true)), btn("Не зачесть", () => set(false)));
+    }
+    if (a && !d.noKeys) {
+      const s = q.max ? points(d, i) / q.max : d.mark?.[i] === true ? 1 : d.mark?.[i] === false ? 0 : q.options ? +(a.userAnswer === q.a) : null;
+      if (s !== null) {
+        const h = q.options ? (s > 0 ? 120 : 0) : Math.round(120 * Math.max(0, Math.min(1, s)));
+        box.style.background = `hsl(${h} 75% 50% / .2)`;
+        box.style.borderColor = `hsl(${h} 70% 40%)`;
+      }
+    }
+    return box;
+  }));
+  $("obsReportWrap").classList.toggle("hidden", !done);
+  if (done) $("obsReportTa").value = [`ОТЧЁТ #${code}`, `Стажёр: ${d.candidate}`, `Дата: ${new Date(d.finishedAt).toLocaleString("ru-RU")}`, `Балл: ${total(d)} / 100`, ...levels, `Уходов со страницы: ${live.leaves || 0}`, "",
+    ...ans.map((x, i) => `${i + 1}. [${LEVEL[qs[i]?.d] || ""} · ${x.t}] ${x.q}\nОтвет: ${x.userAnswer || "(пусто)"}\nЭталон: ${x.expectedAnswer}\n${x.max ? `Баллы: ${points(d, i)}/${x.max}` : d.mark?.[i] === true ? "Зачтено" : d.mark?.[i] === false ? "Не зачтено" : "Не проверено"}\n`)].join("\n");
+}
+
+attachObserverListener = code => {
+  if (!dbOk) return;
+  if (obsRef) obsRef.off();
+  remember(code); hideOld(); list.replaceChildren(); info.textContent = "Загрузка…";
+  obsRef = db.ref("exams/" + code);
+  let seq = 0;
+  const mine = obsRef;
+  obsRef.on("value", async s => { const n = ++seq; const d = await window.unlock(code, s.val()); if (n !== seq || mine !== obsRef) return; data = d; if (data) render(code); }, fail("обновления экзамена"));
+};
+
+function openExam(code, d) {
+  history_.classList.add("hidden");
+  currentCode = code;
+  $("obsPasswordDisplay").textContent = "";
+  $("obsCode").textContent = "#" + code;
+  $("obsLinkInput").value = makeInviteUrl(code);
+  showOnly("observerPanel");
+  attachObserverListener(code);
+}
+
+/* ---------- История ---------- */
+const history_ = el("section", undefined, "card hidden"), date = el("input"), rows = el("div");
+const choices = list => { const sel = el("select"); list.forEach(([v, t]) => { const o = el("option", t); o.value = v; sel.append(o); }); return sel; };
+const order = choices([["new", "Сначала новые"], ["old", "Сначала старые"], ["last", "Только последний"], ["mine", "Только мои тесты"]]);
+const mark = choices([["all", "Все оценки"], ["2", "2 — пересдача"], ["3", "3 — удовлетворительно"], ["4", "4 — хорошо"], ["5", "5 — отлично"], ["100", "Идеальные (100)"], ["none", "Не проверенные"]]);
+const find = el("input"); find.type = "search"; find.placeholder = "Поиск по нику стажёра";
+const markOf = d => { const x = d.approved?.score; return x === undefined ? "none" : x >= 100 ? "100" : x > 80 ? "5" : x > 60 ? "4" : x > 40 ? "3" : "2"; };
+history_.append(btn("← Назад", () => { history_.classList.add("hidden"); showOnly("examinerSetup"); }),
+  el("h2", "Архив тестов"), order, mark, find, rows);
+$("examinerSetup").after(history_);
+order.onchange = mark.onchange = find.onchange = loadHistory;
+
+async function loadHistory() {
+  if (!rows.children.length) rows.textContent = "Загрузка…";
+  try {
+    const all = (await db.ref("exams").once("value")).val() || {};
+    await Promise.all(Object.entries(all).map(([c, d]) => window.unlock(c, d)));
+    const found = Object.entries(all)
+      .filter(([c, d]) => isValidExamCode(c) && (mark.value === "all" || markOf(d) === mark.value)
+        && (d.candidate || "").toLowerCase().includes(find.value.trim().toLowerCase())
+        && (order.value !== "mine" || d.creator?.uid === firebase.auth().currentUser?.uid))
+      .sort((a, b) => ((b[1].createdAt || 0) - (a[1].createdAt || 0)) * (order.value === "old" ? -1 : 1))
+      .slice(0, order.value === "last" ? 1 : undefined);
+    rows.replaceChildren(...found.map(([code, d]) => {
+      const box = el("div", undefined, "task");
+      box.append(el("b", d.candidate || "—"), el("div", `${new Date(d.createdAt).toLocaleString("ru-RU")} · ${d.approved?.score ?? (d.noKeys ? "?" : total(d))}/100 · ${d.kicked ? "прерван" : d.status === "finished" ? "завершён" : "не завершён"}`),
+        el("div", d.approved ? `✓ Проверил: ${d.approved.by} · ${new Date(d.approved.at).toLocaleString("ru-RU")} · балл ${d.approved.score}/100` : "Ещё не проверен"),
+        el("div", d.creator ? `Создал: ${who(d.creator)}` : "Создал: не записано"),
+        d.approved ? gradeBadge(d.approved.score) : "",
+        btn("Открыть", () => openExam(code, d)),
+        Object.assign(btn("Удалить", async () => {
+          if (await window.isAttested(code)) return alert("Тест прикреплён к аттестованному. Сначала отмените аттестацию в разделе «Аттестованные».");
+        if (!confirm(`Удалить тест «${d.candidate}» в корзину?`)) return;
+          try { const full = (await db.ref("exams/" + code).once("value")).val(); await db.ref().update({ ["trash/" + code]: { ...full, deletedAt: Date.now(), deletedBy: await window.getCreator() }, ["exams/" + code]: null }); loadHistory(); } catch (e) { fail("удаление")(e); }
+        }), { className: "secondary del" }));
+      return box;
+    }));
+    if (!found.length) rows.textContent = "Тестов нет.";
+  } catch (e) { rows.textContent = ""; fail("история")(e); }
+}
+
+$("openHistoryBtn").addEventListener("click", () => {
+  if (!dbOk || !instructorUnlocked) return;
+  showOnly("examinerSetup");
+  $("examinerSetup").classList.add("hidden");
+  history_.classList.remove("hidden");
+  loadHistory();
+});
+$("newExamBtn").addEventListener("click", () => remember(""));
+
+/* ---------- Стажёр: живая передача ---------- */
+if (examCode) {
+  // держим копию экзамена, чтобы транзакция видела его данные при строгих Rules
+  if (dbOk) db.ref("exams/" + examCode).on("value", () => {}, error => showFirebaseError(error, "проверка доступа к экзамену"));
+  // отметки времени: начало каждого вопроса и конец экзамена
+  const stamp = n => { if (dbOk) db.ref(`exams/${currentCode}/times/${n}`).set(firebase.database.ServerValue.TIMESTAMP).catch(error => showFirebaseError(error, "сохранение отметки времени")); };
+  new MutationObserver(() => stamp(candIdx)).observe($("candCounter"), { childList: true });
+  new MutationObserver(() => { if (candFinished) stamp(candQuestions.length); }).observe($("candidateDone"), { attributes: true });
+  let leaves = 0, timer = null, hooked = false;
+  const active = () => dbOk && !candFinished && candQuestions.length;
+  const send = v => {
+    if (!active()) return;
+    db.ref(`exams/${currentCode}/live`).update(v).catch(e => {
+      // После завершения status=finished Rules запрещают live — это нормально, не пугаем стажёра
+      if (!/permission_denied/i.test(String(e?.code || e?.message || e))) {
+        fail("передача статуса стажёра")(e);
+      }
+    });
+  };
+  const typing = () => { timer = null; send({ i: candIdx, text: $("candAnswer").value }); };
+  $("candAnswer").addEventListener("input", () => { if (!timer) timer = setTimeout(typing, 300); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) leaves++;
+    send({ away: document.hidden, leaves });
+  });
+  if (dbOk) db.ref(".info/connected").on("value", s => {
+    if (!s.val()) return;
+    const wait = setInterval(() => {
+      if (candFinished) return clearInterval(wait);
+      if (!active() || hooked) return;
+      clearInterval(wait);
+      hooked = true;
+      const on = db.ref(`exams/${currentCode}/live/online`);
+      on.onDisconnect().set(false)
+        .then(() => on.set(true))
+        .catch(error => {
+          hooked = false;
+          if (!/permission_denied/i.test(String(error?.code || error?.message || error))) {
+            fail("настройка статуса соединения")(error);
+          }
+        });
+    }, 500);
+  });
+} else {
+  let saved = "";
+  try { saved = localStorage.getItem("obsCode") || ""; } catch (e) {}
+  // вход сохраняется после обновления страницы, и открывается тот же экзамен
+  if (dbOk) {
+    const out = btn("Выйти", () => { remember(""); firebase.auth().signOut().then(() => location.reload()); });
+    $("openHistoryBtn").after(out);
+    firebase.auth().onAuthStateChanged(async user => {
+      if (!user) {
+        instructorUnlocked = false;
+        return;
+      }
+      try {
+        const claims = await getAccountClaims(user);
+        const member = claims.instructor === true || claims.head === true
+          || (await db.ref("instructors/" + user.uid).once("value")).val() === true;
+        instructorUnlocked = member;
+        if (!instructorUnlocked) return;
+        showOnly("examinerSetup");
+        if (isValidExamCode(saved)) openExam(saved);
+      } catch (error) {
+        showFirebaseError(error, "проверка прав инструктора");
+      }
+    });
+  }
+}
+})();
+</script>
+<style>#obsCode{overflow-wrap:anywhere}body.no-staff #staffBtn{display:none!important}.emblem{cursor:pointer}main button{padding:8px 14px!important;font-size:14px!important;min-height:38px!important;border-radius:9px!important;margin:3px 4px 3px 0}main input:not([type=checkbox]):not([type=radio]),main select{min-height:38px!important;padding:7px 10px!important;font-size:15px!important}main input[type=checkbox]{width:17px;height:17px;vertical-align:middle}.task label{font-size:15px;margin:5px 0!important}
+.task select,.task input:not([type=checkbox]):not([type=number]){width:100%;box-sizing:border-box;padding:10px;margin:4px 0 8px;border:1px solid var(--gold-line);border-radius:10px;background:#fff;font:inherit}
+.task{box-shadow:0 2px 10px rgba(155,120,40,.08)}.task label{margin:8px 0}.task button{border-radius:10px}body.no-create #createExamBtn,body.no-history #openHistoryBtn,body.no-grade .qmeta~button,body.no-grade .qmeta~input,body.no-approve .appr,body.no-trash #trashBtn,body.no-ref .ref,body.no-ref #obsReportWrap,body.no-ref #openBankSetupBtn,body.no-ref #openBankObsBtn{display:none!important}#observerPanel.locked .qmeta~input,#observerPanel.locked .qmeta~button{display:none}body:not(.senior):not(.can-delete) .del{display:none}body:not(.senior):not(.can-purge) .wipe{display:none!important}</style>
+<script>
+(() => {
+const make = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+const button = (text, fn) => { const b = make("button", text, "secondary"); b.type = "button"; b.onclick = fn; return b; };
+const fail = op => e => showFirebaseError(e, op);
+const ref = p => db.ref(p);
+window.who = c => c.uid === HEAD ? (window.headNick || "Руководство") : `${c.nick} · ${c.rank}`;
+window.getCreator = async () => ({ uid: me, nick: myNick || "—", rank: me === HEAD ? "КГБ" : (await ref("ranks/" + me).once("value")).val() || "Инструктор УКиА" });
+let me = "", myNick = "";
+
+const RIGHTS = { delete: "Удалять тесты в корзину", purge: "Удалять из корзины навсегда", addStaff: "Добавлять инструкторов", attested: "Смотреть аттестованных", report: "Скачивать отчёты", upload: "Загружать банк вопросов", download: "Скачивать банк вопросов", create: "Создавать экзамены", cooldown: "Назначать КД пересдачи", history: "Смотреть архив тестов", ref: "Видеть эталоны и банк вопросов", grade: "Менять баллы и отметки", approve: "Утверждать результат", unapprove: "Отменять аттестацию", retake: "Разрешать пересдачу после окончания КД", staff: "Заходить в раздел «Сотрудники»", manage: "Настраивать сотрудников (звания и ники)", trash: "Корзина: смотреть и восстанавливать тесты", logs: "Смотреть логи" };
+const allowedBy = (rights, key) => rights?.[key] === true;
+let canManage = false;
+const RANKS = ["Инструктор УКиА", "Старший инструктор УКиА", "Зам. начальника УКиА", "Начальник УКиА"];
+function bulk(keys, boxes) {
+  const row = make("div");
+  row.className = "bulk";
+  [["Включить всё", true], ["Выключить всё", false]].forEach(([text, on]) => row.append(button(text, () =>
+    keys.forEach(k => { const c = boxes[k]; if (c && c.checked !== on) { c.checked = on; c.onchange(); } }))));
+  row.querySelectorAll("button").forEach(b => b.classList.add("secondary"));
+  return row;
+}
+async function openRights(box, id, nick, rank) {
+  try {
+    const now = me === HEAD ? (await ref("perms/" + id).once("value")).val() || {} : {};
+    const wrap = make("div"); wrap.className = "staff-edit"; wrap.onclick = e => e.stopPropagation();
+    const sectionsBox = make("div");
+    wrap.append(sectionsBox);
+    const section = (title, open) => {
+      const d = make("details");
+      d.open = !!open;
+      d.append(make("summary", title));
+      sectionsBox.append(d);
+      return d;
+    };
+    const save = (path, v) => ref(path).set(v).catch(fail("настройки"));
+    const field = (parent, title, input, onsave) => { input.onchange = () => onsave(input.value.trim()); parent.append(make("div", title), input); };
+
+    const profile = section("👤 Профиль");
+    const pick = make("select"); [...new Set([...RANKS, rank])].forEach(r => pick.append(make("option", r))); pick.value = rank;
+    field(profile, "Звание", pick, v => save("ranks/" + id, v).then(() => box.children[1].textContent = v));
+    const own = make("input"); own.maxLength = 40; own.placeholder = "Введите своё звание";
+    field(profile, "Своё звание", own, v => v && save("ranks/" + id, v).then(() => box.children[1].textContent = v));
+    const name = make("input"); name.value = nick; name.maxLength = 30;
+    field(profile, "Ник", name, v => v && save("staff/" + id, { nick: v }).then(() => { box.children[0].textContent = v; if (id === HEAD) myNick = window.headNick = v; }));
+
+    if (me === HEAD && id !== HEAD) {
+      const boxes = {};
+      const toggle = (parent, key, text, checked) => {
+        const line = make("label"), c = make("input");
+        line.className = "switch"; c.type = "checkbox"; c.checked = checked;
+        c.onchange = () => ref(`perms/${id}/${key}`).set(c.checked).catch(e => { c.checked = !c.checked; fail("права")(e); });
+        line.append(make("span", text), c); parent.append(line); boxes[key] = c;
+      };
+      [["📝 Экзамены", ["create", "cooldown", "retake", "delete"]], ["✅ Проверка", ["ref", "download", "upload", "grade", "approve"]], ["🎓 Аттестованные", ["attested", "unapprove", "report"]], ["🔑 Доступ", ["history", "trash", "purge", "staff", "manage", "addStaff", "logs"]]]
+        .forEach(([title, keys]) => { const d = section(title); d.append(bulk(keys, boxes)); keys.forEach(k => toggle(d, k, RIGHTS[k], allowedBy(now, k))); });
+      profile.after(bulk(Object.keys(RIGHTS), boxes));
+
+      const extra = section("⚙️ Служебные настройки");
+      toggle(extra, "blocked", "⛔ Приостановить доступ", now.blocked === true);
+      const note = make("input"); note.maxLength = 200; note.value = now.note || "";
+      field(extra, "Задание инструктору (он увидит его в меню)", note, v => save(`perms/${id}/note`, v || null));
+      extra.append(button("Скопировать UID", () => navigator.clipboard.writeText(id).catch(() => alert(id))),
+        button("Убрать из инструкторов", async () => {
+          if (!confirm(`Убрать «${nick}»?`)) return;
+          try { for (const node of ["instructors/", "perms/", "ranks/", "staff/"]) await ref(node + id).remove(); box.remove(); } catch (e) { fail("удаление сотрудника")(e); }
+        }));
+    }
+    box.append(wrap);
+  } catch (e) { fail("настройки")(e); }
+}
+
+/* ---------- Сотрудники ---------- */
+const page = make("section", undefined, "card hidden"), rows = make("div");
+let hiddenViews = [];
+const back = () => { page.classList.add("hidden"); hiddenViews.forEach(s => s.classList.remove("hidden")); };
+const search = make("input");
+search.placeholder = "Поиск по нику, званию или UID"; search.style.cssText = "width:100%;box-sizing:border-box;padding:10px;font:inherit";
+search.oninput = () => [...rows.children].forEach(b => b.classList.toggle("hidden", !b.textContent.toLowerCase().includes(search.value.toLowerCase())));
+page.append(button("← Назад", back), make("h2", "Сотрудники"), search, rows);
+document.querySelector("main").append(page);
+if (!examCode && !invalidExamCode) {
+  const add = make("div", undefined, "task senior-only"), uid = make("input");
+  uid.placeholder = "User UID нового инструктора";
+  add.append(uid, button("Добавить инструктора", () => {
+    const v = uid.value.trim();
+    if (v !== HEAD && /^[A-Za-z0-9]{20,40}$/.test(v)) ref("instructors/" + v).set(true).then(() => { uid.value = ""; alert("Добавлен. Он появится в списке после первого входа."); }).catch(fail("добавление"));
+    else alert("Проверьте UID.");
+  }));
+  page.append(add);
+}
+document.querySelector(".emblem").onclick = async () => {
+  if (!dbOk || !me || document.body.classList.contains("no-staff") || !page.classList.contains("hidden") || (examCode && candQuestions.length && !candFinished)) return;
+  hiddenViews = [...document.querySelectorAll("main section:not(.hidden)")];
+  hiddenViews.forEach(s => s.classList.add("hidden"));
+  page.classList.remove("hidden");
+  const add = page.querySelector(".senior-only");
+  if (add) add.classList.toggle("hidden", me !== HEAD && !document.body.classList.contains("can-addStaff"));
+  rows.textContent = "Загрузка…";
+  try {
+    const all = (await ref("staff").once("value")).val() || {};
+    const ranks = (await ref("ranks").once("value")).val() || {};
+    canManage = me === HEAD || (await ref(`perms/${me}/manage`).once("value")).val() === true;
+    if (me === HEAD) Object.keys((await ref("instructors").once("value")).val() || {}).forEach(id => { all[id] = all[id] || { nick: "Ещё не входил" }; });
+    if (me === HEAD) all[HEAD] = { nick: all[HEAD]?.nick || "Руководство" }; else delete all[HEAD];
+    const list = Object.entries(all).sort((a, b) => (b[0] === HEAD) - (a[0] === HEAD));
+    rows.replaceChildren(...list.map(([id, s]) => {
+      const box = make("div", undefined, "task");
+      const rank = id === HEAD ? ranks[id] || "test" : (ranks[id] || "Инструктор УКиА").replace(/^(Старший инструктор|Инструктор)$/, "$1 УКиА");
+      box.append(make("b", s.nick), make("div", rank, "small"));
+      if (me === HEAD) box.append(make("div", "UID: " + id, "small"));
+      if (me === HEAD || (canManage && id !== HEAD)) {
+        const gear = button("Настроить", async () => {
+          const panel = box.querySelector(".staff-edit");
+          if (panel) { panel.remove(); gear.textContent = "Настроить"; return; }
+          gear.disabled = true;
+          await openRights(box, id, s.nick, rank);
+          gear.disabled = false; gear.textContent = "Закрыть";
+        });
+        gear.classList.add("staff-collapse");
+        box.append(gear);
+      }
+      return box;
+    }));
+    if (!list.length) rows.textContent = "Список пуст.";
+    search.value = "";
+    ref("exams").once("value").then(snap => {
+      const exams = Object.values(snap.val() || {});
+      list.forEach(([id, s], i) => rows.children[i]?.append(make("div", `Создал тестов: ${exams.filter(x => x.creator?.uid ? x.creator.uid === id : x.creator?.nick === s.nick).length} · проверил: ${exams.filter(x => x.approved?.byUid ? x.approved.byUid === id : x.approved?.by === s.nick || (id === HEAD && x.approved?.by === "Руководство")).length}`, "small")));
+    }).catch(e => fail("статистика экзаменов")(e));
+  } catch (e) { rows.textContent = "Список недоступен."; fail("список сотрудников")(e); }
+};
+
+if (!examCode && !invalidExamCode) {
+  /* ---------- Ник и роли ---------- */
+  const field = make("div", undefined, "field"), nick = make("input");
+  nick.id = "instructorNick"; nick.required = false; nick.maxLength = 30;
+  field.append(make("label", "Ник инструктора"), nick);
+  field.style.display = "none";
+  $("instructorGateForm").prepend(field);
+  if (dbOk) firebase.auth().onAuthStateChanged(async user => {
+    if (!user) return;
+    me = user.uid;
+    try {
+      const claims = await getAccountClaims(user);
+      document.body.classList.toggle("senior", claims.head === true);
+      const allowed = claims.instructor === true || claims.head === true
+        || (await ref("instructors/" + me).once("value")).val() === true;
+      if (!allowed) { alert("Этот аккаунт не назначен инструктором."); return firebase.auth().signOut(); }
+      const typed = me === HEAD ? "" : "Instructor";
+      const saved = (await ref(`staff/${me}/nick`).once("value")).val();
+      // свой ник задаётся один раз, дальше его меняет только тот, кому это разрешено
+      if (!saved && typed) await ref("staff/" + me).set({ nick: typed });
+      myNick = saved || typed || "Руководство";
+      if (!myNick) { alert("При первом входе укажите ник инструктора."); return firebase.auth().signOut().then(() => location.reload()); }
+      if (me !== HEAD) {
+        ref("perms/" + me).on("value", p => {
+          const v = p.val() || {};
+          if (v.blocked) { alert("Ваш доступ приостановлен."); return firebase.auth().signOut().then(() => location.reload()); }
+          Object.keys(RIGHTS).forEach(k => document.body.classList.toggle("no-" + k, !allowedBy(v, k)));
+          document.body.classList.toggle("can-cooldown", allowedBy(v, "cooldown"));
+          ["delete", "purge", "addStaff"].forEach(k => document.body.classList.toggle("can-" + k, allowedBy(v, k)));
+          document.body.classList.toggle("can-retake", allowedBy(v, "retake"));
+          let note = document.getElementById("taskNote");
+          if (!note) { note = make("div", undefined, "task"); note.id = "taskNote"; $("examinerSetup").prepend(note); }
+          note.textContent = v.note ? "📌 " + v.note : "";
+          note.classList.toggle("hidden", !v.note);
+        }, fail("права"));
+        instructorUnlocked = true; showOnly("examinerSetup");
+        let last = "";
+        try { last = localStorage.getItem("obsCode") || ""; } catch (e) {}
+        if (isValidExamCode(last)) {
+          currentCode = last;
+          $("obsCode").textContent = "#" + last;
+          $("obsLinkInput").value = makeInviteUrl(last);
+          showOnly("observerPanel");
+          attachObserverListener(last);
+        }
+      }
+    } catch (e) { fail("вход")(e); }
+  });
+
+  /* ---------- Утверждение результата ---------- */
+  const box = make("div", undefined, "task"), label = make("div");
+  let data = null, watched = null;
+  const approve = button("✓ Утвердить результат", () => {
+    const score = Math.min(100, Math.round((data.answers || []).reduce((s, a, i) => s + (data.manual?.[i] ?? a.awarded ?? 0), 0)));
+    if (!confirm(`Утвердить ${score} из 100? Изменить после этого будет нельзя.`)) return;
+    ref(`exams/${currentCode}/approved`).set({ score, by: myNick, byUid: firebase.auth().currentUser.uid, at: Date.now() }).then(() => window.attest(currentCode, score, myNick)).catch(fail("утверждение"));
+  });
+  approve.classList.add("appr");
+  const author = make("b");
+  box.append(label, approve);
+  const authorBox = make("div", undefined, "task");
+  authorBox.append(author);
+  const retaker = make("div");
+  authorBox.append(retaker);
+  $("obsReportWrap").before(authorBox);
+  const undo = button("↩ Отменить подтверждение", () => {
+    if (confirm("Отменить подтверждение? После этого можно изменить баллы и задать КД на пересдачу.")) ref(`exams/${currentCode}/approved`).remove().then(() => window.unattest(currentCode)).catch(fail("отмена подтверждения"));
+  });
+  undo.id = "unapproveBtn";
+  box.append(undo);
+  $("obsReportWrap").before(box);
+  $("obsReportWrap").append(button("⬇ Скачать отчёт", () => downloadText(`report-${currentCode.slice(0, 6)}.txt`, $("obsReportTa").value)));
+  const show = async s => {
+    const key = s.key, d = await window.unlock(key, s.val());
+    if (key !== currentCode) return;
+    data = d;
+    if (!data) return;
+    const done = data?.status === "finished", ok = data?.approved;
+    $("observerPanel").classList.toggle("locked", !!ok);
+    box.classList.toggle("hidden", !done);
+    const c = data?.creator;
+    retaker.textContent = data?.retakeBy ? `Пересдачу назначил: ${who(data.retakeBy)}` : "";
+    author.textContent = c ? `Аттестацию создал: ${who(c)}` : "Автор экзамена не записан (старый тест)";
+    label.textContent = (data?.kicked ? "⚠ Прерван: стажёр свернул или закрыл тест. " : "") +
+      (ok ? `Утверждено: ${ok.score} / 100 (${ok.by})` : "Результат ещё не утверждён");
+    approve.classList.toggle("hidden", !!ok);
+    undo.classList.toggle("hidden", !ok);
+    if (ok) label.textContent += " · изменения заблокированы";
+    box.querySelector(".grade")?.remove();
+    if (ok) label.after(gradeBadge(ok.score));
+  };
+  const attach = attachObserverListener;
+  attachObserverListener = code => {
+    attach(code);
+    if (watched) watched.off("value", show);
+    box.classList.add("hidden");
+    watched = ref("exams/" + code);
+    watched.on("value", show, fail("результат"));
+  };
+} else {
+  /* ---------- Стажёр: прерывание при уходе + результат ---------- */
+  const done = $("candidateDone");
+  const kick = () => {
+    if (!dbOk || candFinished || !candQuestions.length || $("candidateQuiz").classList.contains("hidden")) return;
+    candFinished = true;
+    ref("exams/" + currentCode).update({
+      status: "finished",
+      kicked: true,
+      finishedAt: Date.now(),
+      used: true
+    }).catch(e => console.warn("kick write", e));
+    const h2 = done.querySelector("h2");
+    if (h2) h2.textContent = "Аттестация прервана: вы покинули тест";
+    showOnly("candidateDone");
+  };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) kick(); });
+  window.addEventListener("pagehide", kick);
+  const result = make("h2");
+  done.append(result);
+  if (dbOk) ref(`exams/${examCode}/approved`).on("value", s => {
+    const a = s.val();
+    if (a && candFinished) { result.textContent = `Ваш результат: ${a.score} / 100`; done.querySelector(".grade")?.remove(); result.after(gradeBadge(a.score)); }
+  }, error => showFirebaseError(error, "результат экзамена"));
+}
+})();
+</script>
+<style>
+.grade{display:flex;align-items:center;gap:8px;font-weight:700;margin:6px 0}.grade i{width:16px;height:16px;border-radius:50%;flex:none}
+#retakeOver{position:fixed;inset:0;z-index:50;background:#fbf5e8;padding:24px;overflow:auto;text-align:center}
+#retakeOver input{width:100%;max-width:320px;box-sizing:border-box;padding:12px;margin:10px 0;font:inherit;border:1px solid #c9a94f;border-radius:10px}
+
+</style>
+<script>
+(() => {
+const myId = () => firebase.auth().currentUser?.uid;
+const make = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
+const button = (text, fn) => { const b = make("button", text); b.className = "secondary"; b.type = "button"; b.onclick = fn; return b; };
+const fail = op => e => showFirebaseError(e, op);
+const ref = p => db.ref(p);
+window.gradeBadge = score => {
+  const [color, text] = score >= 100 ? ["#0b5d1e", "Идеально (5)"] : score > 80 ? ["#0b5d1e", "Отлично (5)"] : score > 60 ? ["#7ed957", "Хорошо (4)"] : score > 40 ? ["#f2c200", "Удовлетворительно (3)"] : ["#d62828", "Пересдача (2)"];
+  const n = make("div"), dot = make("i");
+  n.className = "grade"; dot.style.background = color; n.append(dot, text);
+  return n;
+};
+if (!dbOk) return;
+let offset = 0;
+ref(".info/serverTimeOffset").on("value", s => offset = s.val() || 0, fail("синхронизация времени"));
+const now = () => Date.now() + offset;
+const left = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 3600)} ч ${Math.floor(s / 60) % 60} мин ${s % 60} сек`; };
+const when = t => new Date(t).toLocaleString("ru-RU");
+
+if (!examCode && !invalidExamCode) {
+  /* ---------- Инструктор: КД и пересдача (вверху экзамена) ---------- */
+  const box = make("div"), title = make("b", "Пересдача"), info = make("div"), minutes = make("input");
+  box.id = "retakeBox"; box.className = "task hidden";
+  minutes.type = "number"; minutes.min = 0; minutes.step = "0.5"; minutes.placeholder = "КД в часах (0 — сразу)";
+  let exam = null, retake = null, code = "", watched = [];
+  const save = button("Установить КД", async () => {
+    if (myId() !== HEAD && (await ref(`perms/${myId()}/cooldown`).once("value")).val() !== true)
+      return alert("У вас нет права назначать КД.");
+    const m = Number(minutes.value);
+    if (minutes.value === "" || !(m >= 0)) return alert("Введите КД в часах (0 — сразу).");
+    try {
+      await ref(`retakes/${code}/request`).remove();
+      await ref(`retakes/${code}/until`).set(Math.round(now() + m * 3600000));
+      minutes.value = "";
+    } catch (e) { fail("КД")(e); }
+  });
+  const allow = button("✓ Разрешить пересдачу", async () => {
+    if (myId() !== HEAD && (await ref(`perms/${myId()}/retake`).once("value")).val() !== true)
+      return alert("У вас нет права разрешать пересдачу.");
+    if (!confirm("Разрешить пересдачу с полностью новым набором вопросов?\nЗапись в архиве останется той же, предыдущие ответы будут очищены.")) return;
+    allow.disabled = true;
+    try {
+      if (!bank.length) throw new Error("Банк вопросов не загружен.");
+      const snapshot = await window.unlock(code, (await ref("exams/" + code).once("value")).val());
+      delete snapshot.passwordHash;
+      const saved = ref(`attempts/${code}/${exam.attempt || 1}`);
+      if (!(await saved.once("value")).exists()) await saved.set(snapshot);
+      const newQuestions = buildQuestionSet();
+      const published = await window.publish(code, newQuestions);
+      const attempt = (exam.attempt || 1) + 1;
+      // Обновляем СУЩЕСТВУЮЩУЮ аттестацию — без нового кода и без дубликата в архиве
+      await db.ref().update({
+        ["exams/" + code + "/status"]: "created",
+        ["exams/" + code + "/claimed"]: false,
+        ["exams/" + code + "/used"]: false,
+        ["exams/" + code + "/currentIndex"]: 0,
+        ["exams/" + code + "/score"]: 0,
+        ["exams/" + code + "/questions"]: published,
+        ["exams/" + code + "/answers"]: null,
+        ["exams/" + code + "/report"]: null,
+        ["exams/" + code + "/finishedAt"]: null,
+        ["exams/" + code + "/kicked"]: null,
+        ["exams/" + code + "/manual"]: null,
+        ["exams/" + code + "/mark"]: null,
+        ["exams/" + code + "/approved"]: null,
+        ["exams/" + code + "/times"]: null,
+        ["exams/" + code + "/live"]: null,
+        ["exams/" + code + "/attempt"]: attempt,
+        ["exams/" + code + "/retakeAt"]: Date.now(),
+        ["exams/" + code + "/retakeBy"]: await window.getCreator(),
+        ["retakes/" + code + "/request"]: null,
+        ["retakes/" + code + "/next"]: null,
+        ["retakes/" + code + "/until"]: null,
+        ["retakes/" + code + "/allowedAt"]: Date.now()
+      });
+      // Ссылка и код остаются прежними
+      $("obsPasswordDisplay").textContent = "Пароль прежний · ожидание стажёра";
+    } catch (e) { fail("пересдача")(e); }
+    allow.disabled = false;
+  });
+  box.append(title, info, minutes, save, allow);
+  $("observerPanel").prepend(box);
+  const draw = () => {
+    // Показываем блок пересдачи для любого завершённого экзамена.
+    // Руководитель (HEAD) видит всегда; остальные — по правам cooldown/retake.
+    const open = exam?.status === "finished";
+    const canCd = myId() === HEAD || document.body.classList.contains("can-cooldown");
+    const canRt = myId() === HEAD || document.body.classList.contains("can-retake");
+    box.classList.toggle("hidden", !open || (!canCd && !canRt));
+    if (!open) return;
+    title.textContent = `Пересдача · попытка ${exam.attempt || 1}${exam.kicked ? " · Аттестация прервана" : ""}${exam.approved ? " · утверждён" : " · ещё не утверждён"}`;
+    const ready = retake?.until != null && retake.until <= now();
+    minutes.classList.toggle("hidden", !canCd);
+    save.classList.toggle("hidden", !canCd);
+    allow.classList.toggle("hidden", !canRt);
+    allow.disabled = !(ready && retake?.request) || !canRt;
+    save.textContent = retake?.until ? "Изменить КД" : "Установить КД";
+    info.textContent = !retake?.until ? "КД не установлен, пересдача закрыта" :
+      !ready ? `КД до ${when(retake.until)} (осталось ${left(retake.until - now())})` :
+      retake.request ? "Стажёр ждёт подтверждения — нажмите «Разрешить пересдачу»" :
+      "КД окончен. Ждём запрос стажёра на пересдачу";
+  };
+  const attach = attachObserverListener;
+  attachObserverListener = c => {
+    attach(c);
+    watched.forEach(([r, cb]) => r.off("value", cb));
+    code = c; exam = retake = null; minutes.value = ""; draw();
+    const onExam = s => { exam = s.val(); draw(); }, onRetake = s => { retake = s.val(); draw(); };
+    watched = [[ref("exams/" + c), onExam], [ref("retakes/" + c), onRetake]];
+    watched[0][0].on("value", onExam, fail("пересдача"));
+    watched[1][0].on("value", onRetake, fail("пересдача"));
+  };
+  setInterval(draw, 1000);
+} else {
+  /* ---------- Курсант: КД, ожидание пересдачи (пароль только если нет сессии) ---------- */
+  const over = make("div"), head = make("h2"), result = make("div"), text = make("p"), pass = make("input");
+  const send = button("Отправить на пересдачу", async () => {
+    try {
+      const hash = (await ref(`exams/${examCode}/passwordHash`).once("value")).val();
+      const sessionOk = await hasValidExamSession(examCode, hash);
+      if (!sessionOk) {
+        if (!pass.value.trim()) return alert("Введите пароль аттестации.");
+        if (!await verifyExamPassword(pass.value.trim(), hash)) return alert("Неверный пароль.");
+        await saveExamSession(examCode, hash);
+      }
+      await ref(`retakes/${examCode}/request`).set(Date.now());
+    } catch (e) { showFirebaseError(e, "запрос пересдачи"); }
+  });
+  over.id = "retakeOver"; over.className = "hidden"; pass.type = "password"; pass.placeholder = "Пароль аттестации";
+  over.append(head, result, text, pass, send);
+  document.body.append(over);
+  let retake = null;
+  let examSnap = null;
+  let startingRetake = false;
+
+  async function tryStartRetake() {
+    if (startingRetake || !examSnap) return;
+    // Пересдача разрешена: статус сброшен в created, есть allowedAt
+    if (examSnap.status !== "created" && examSnap.status !== "retake_ready") return;
+    if (!(examSnap.attempt > 1 || retake?.allowedAt)) return;
+    const hash = examSnap.passwordHash;
+    if (!await hasValidExamSession(examCode, hash)) return;
+    startingRetake = true;
+    try {
+      over.classList.add("hidden");
+      const tx = await claimExamForCandidate(hash);
+      const data = tx.snapshot.val();
+      if (data && tx.committed) {
+        candFinished = false;
+        showCandidateQuiz(data);
+      }
+    } catch (e) {
+      showFirebaseError(e, "старт пересдачи");
+    } finally {
+      startingRetake = false;
+    }
+  }
+
+  const draw = () => {
+    if (!retake && !examSnap) return;
+    // Автостарт новой попытки после разрешения инструктором
+    if (examSnap && (examSnap.status === "created" || examSnap.status === "retake_ready") && (examSnap.attempt > 1 || retake?.allowedAt)) {
+      tryStartRetake();
+      return;
+    }
+    if (!retake?.until) return;
+    if (examSnap && examSnap.status !== "finished") return;
+    over.classList.remove("hidden");
+    const ready = retake.until <= now();
+    head.textContent = "Пересдача аттестации";
+    hasValidExamSession(examCode, examSnap?.passwordHash || pendingCandidatePasswordHash).then(sessionOk => {
+      if (!ready) {
+        text.textContent = `Доступна через ${left(retake.until - now())}`;
+        [pass, send].forEach(n => n.classList.add("hidden"));
+      } else if (retake.request) {
+        text.textContent = "Ждите подтверждения инструктора. Новая попытка откроется автоматически.";
+        [pass, send].forEach(n => n.classList.add("hidden"));
+      } else if (sessionOk) {
+        text.textContent = "КД окончен. Нажмите кнопку, чтобы запросить пересдачу (пароль не требуется).";
+        pass.classList.add("hidden");
+        send.classList.remove("hidden");
+      } else {
+        text.textContent = "КД окончен. Введите пароль аттестации, чтобы запросить пересдачу.";
+        [pass, send].forEach(n => n.classList.remove("hidden"));
+      }
+    });
+  };
+
+  ref("retakes/" + examCode).on("value", s => { retake = s.val(); draw(); }, error => showFirebaseError(error, "загрузка пересдачи"));
+  ref("exams/" + examCode).on("value", s => { examSnap = s.val(); draw(); }, error => showFirebaseError(error, "статус экзамена"));
+  ref(`exams/${examCode}/approved`).on("value", s => {
+    const a = s.val();
+    result.replaceChildren(...(a ? [make("h3", `Ваш результат: ${a.score} / 100`), gradeBadge(a.score)] : []));
+    result.style.cssText = "display:inline-block";
+  }, fail("результат пересдачи"));
+  setInterval(draw, 1000);
+}
+})();
+</script>
+<style>#opts label{display:block;border:1px solid var(--gold-line);border-radius:10px;padding:12px;margin:8px 0;background:#fff}#opts input{width:auto;margin-right:8px}#opts label{display:flex!important;align-items:center;gap:10px;margin:6px 0!important;padding:11px 12px!important;font-size:16px!important;font-weight:500;color:#1f2937!important;line-height:1.35}
+#opts input[type=radio]{display:inline-block!important;flex:none;width:18px!important;height:18px!important;min-height:0!important;margin:0!important;padding:0!important}
+#bankSections{margin:8px 0;border:1px solid var(--gold-line);border-radius:10px;padding:8px 10px;background:#fff}#bankSections div{max-height:240px;overflow:auto}
+#bankSections label{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}#bankSections input{flex:none;width:17px!important;margin:0}
+#retakeBox input{max-width:220px}#retakeBox button{padding:6px 12px!important;font-size:13px!important;min-height:34px!important}
+</style>
+<script>
+(() => {
+/* ---------- Банк и сборка теста ---------- */
+let ustav = [], ustavPool = [];
+const DEFAULT_LEVELS = { easy: { count: 15, open: 3, points: 32 }, medium: { count: 10, open: 2, points: 34 }, hard: { count: 5, open: 1, points: 34 } };
+let levels = DEFAULT_LEVELS, sources = [];
+window.useBank = data => {
+  const list = Array.isArray(data) ? data : data.questions;
+  window.bankData = data;
+  levels = { ...DEFAULT_LEVELS, ...data.levels };
+  sources = data.sources || [];
+  bank.length = 0; bank.push(...list);
+  ustav = list;
+  ustavPool = [...new Set(list.map(x => x.a))];
+};
+const stems = t => new Set((String(t).toLowerCase().match(/[а-яёa-z]{4,}/g) || []).map(w => w.slice(0, 5)));
+function closest(x, pool) {
+  const own = stems(x.a + " " + x.q), unit = /^[^.]{2,20}\. /;
+  const rank = v => [...stems(v)].filter(w => own.has(w)).length + 3 * Math.min(v.length, x.a.length) / Math.max(v.length, x.a.length)
+    + (ustav.some(u => u.a === v && u.t === x.t) ? 3 : 0) + (unit.test(v) && unit.test(x.a) ? 3 : 0);
+  return pool.map(v => [rank(v), v]).sort((a, b) => b[0] - a[0]).slice(0, 9).map(p => p[1]);
+}
+const pick = (a, n) => shuffle([...a]).slice(0, n);
+buildQuestionSet = () => shuffle(Object.entries(levels).flatMap(([d, level]) => {
+  // сначала берём заданное число из каждого раздела, остаток добираем из любых
+  const same = bank.filter(x => x.d === d);
+  const chosen = sources.flatMap(src => pick(same.filter(x => x.t.startsWith(src.tag)), src[d] || 0));
+  chosen.push(...pick(same.filter(x => !chosen.includes(x)), Math.max(0, level.count - chosen.length)));
+  const open = Math.min(level.open, chosen.length), unit = level.points / (chosen.length + open || 1);
+  return shuffle(chosen).map((x, i) => {
+    const q = { d, t: x.t, q: x.q, a: x.a, e: x.e || "", key: x.key || null, max: Math.round(unit * (i < open ? 2 : 1) * 100) / 100 };
+    if (i >= open) q.options = shuffle([x.a, ...pick(x.wrong?.length >= 3 ? x.wrong : closest(x, [...new Set(x.pool || ustavPool)].filter(v => v !== x.a)), 3)]);
+    return q;
+  });
+}));
+window.checkBank = data => {
+  const list = Array.isArray(data) ? data : data?.questions;
+  if (!Array.isArray(list) || !list.length) return "В файле нет списка вопросов.";
+  for (const [i, x] of list.entries()) {
+    const bad = msg => `Вопрос №${i + 1}: ${msg}`;
+    if (!["easy", "medium", "hard"].includes(x.d)) return bad("поле d должно быть easy, medium или hard.");
+    if (![x.t, x.q, x.a].every(v => typeof v === "string" && v.trim())) return bad("заполните поля t, q и a.");
+    if (x.wrong && (!Array.isArray(x.wrong) || x.wrong.some(v => typeof v !== "string" || !v.trim() || v === x.a))) return bad("в wrong нужны непустые неверные варианты.");
+    if (x.key) try { new RegExp(x.key); } catch (e) { return bad("ошибка в поле key."); }
+  }
+  return "";
+};
+const norm = t => String(t).toLowerCase().replace(/ё/g, "е").replace(/[«»"!?.]/g, "").trim();
+const old = scoreAnswer;
+scoreAnswer = (q, text) => q.a === "" ? 0 : q.options ? (text === q.a ? q.max : 0) : norm(text) === norm(q.a) ? q.max : old(q, text);
+
+/* ---------- Варианты у стажёра ---------- */
+if (!examCode || invalidExamCode) return;
+const opts = document.createElement("div"), area = $("candAnswer");
+opts.id = "opts";
+area.before(opts);
+new MutationObserver(() => {
+  const q = candQuestions[candIdx];
+  opts.replaceChildren();
+  area.style.display = q?.options ? "none" : "";
+  (q?.options || []).forEach(v => {
+    const label = document.createElement("label"), radio = document.createElement("input");
+    radio.type = "radio"; radio.name = "opt";
+    radio.onchange = () => { area.value = v; area.dispatchEvent(new Event("input")); };
+    label.append(radio, v);
+    opts.append(label);
+  });
+}).observe($("candCounter"), { childList: true });
+})();
+</script>
+<script>
+(() => {
+if (examCode || invalidExamCode || !dbOk) return;
+const make = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+const button = (text, fn) => { const b = make("button", text, "secondary"); b.type = "button"; b.onclick = fn; return b; };
+const fail = op => e => showFirebaseError(e, op);
+const page = make("section", undefined, "card hidden"), rows = make("div");
+page.append(button("← Назад", () => { page.classList.add("hidden"); $("openHistoryBtn").click(); }), make("h2", "Удалённые тесты"), rows);
+document.querySelector("main").append(page);
+async function load() {
+  rows.textContent = "Загрузка…";
+  try {
+    const all = Object.entries((await db.ref("trash").once("value")).val() || {}).sort((a, b) => b[1].deletedAt - a[1].deletedAt);
+    const user = firebase.auth().currentUser;
+    const claims = user ? await getAccountClaims(user) : {};
+    const head = claims.head === true;
+    rows.replaceChildren(...all.map(([code, d]) => {
+      const box = make("div", undefined, "task"), actions = make("div", undefined, "trash-actions");
+      const when = t => t ? new Date(t).toLocaleString("ru-RU") : "—";
+      const creator = d.creator ? who(d.creator) : "не записано";
+      const deleter = d.deletedBy ? who(d.deletedBy) : "не записано";
+      box.append(make("b", d.candidate || "—"), make("div", `#${code}`, "small"),
+        make("div", `Создал: ${creator}`), make("div", `Удалил: ${deleter} · ${when(d.deletedAt)}`),
+        make("div", d.approved ? `Балл ${d.approved.score}/100 · проверил ${d.approved.by}` : "Не проверен"), actions);
+      actions.append(
+        button("Полный отчёт", async () => {
+          const shown = box.querySelector(".view");
+          if (shown) return shown.remove();
+          const view = make("div", undefined, "view");
+          box.append(view);
+          const full = await window.unlock(code, JSON.parse(JSON.stringify(d)));
+          view.append(fullReport(code, full, [`Удалил: ${deleter} · ${when(d.deletedAt)}`]));
+        }),
+        button("↩ Вернуть", () => {
+          const { deletedAt, deletedBy, ...exam } = d;
+          db.ref().update({ ["exams/" + code]: exam, ["trash/" + code]: null }).then(load).catch(fail("восстановление"));
+        }));
+      {
+        const wipe = button("Удалить окончательно", () => {
+          if (confirm(`Удалить «${d.candidate}» окончательно? Вернуть будет нельзя.`)) db.ref("trash/" + code).remove().then(load).catch(fail("удаление"));
+        });
+        wipe.classList.add("wipe");
+        actions.append(wipe);
+      }
+      return box;
+    }));
+    
+if (!all.length) rows.textContent = "Корзина пуста.";
+  } catch (e) { rows.textContent = ""; fail("корзина")(e); }
+}
+const open = button("🗑 Удалённые тесты", () => {
+  if (!instructorUnlocked || document.body.classList.contains("no-trash")) return;
+  showOnly("examinerSetup");
+  $("examinerSetup").classList.add("hidden");
+  historyPage.classList.add("hidden");
+  page.classList.remove("hidden");
+  load();
+});
+open.id = "trashBtn";
+open.style.float = "right";
+const historyPage = [...document.querySelectorAll("main section")].find(x => x.querySelector("h2")?.textContent === "Архив тестов");
+historyPage.prepend(open);
+})();
+</script>
+<script>
+// ключи ответов лежат отдельно: их читают только инструкторы
+window.publish = async (code, full) => {
+  await db.ref("keys/" + code).set(full);
+  return full.map(q => ({ d: q.d, t: q.t, q: q.q, max: q.max, a: "", e: "", ...(q.options ? { options: q.options } : {}) }));
+};
+window.unlock = async (code, d) => {
+  if (!d) return d;
+  let keys;
+  try { keys = (await db.ref("keys/" + code).once("value")).val(); }
+  catch (e) {
+    if (/permission.denied/i.test(String(e.code || e.message))) d.noKeys = true;
+    else showFirebaseError(e, "загрузка ответов");
+    return d;
+  }
+  if (!Array.isArray(keys)) return d; // старый тест: ответы внутри него
+  d.questions = keys;
+  if (d.answers) d.answers = d.answers.slice(0, keys.length).map((x, i) => {
+    const key = keys[i];
+    if (!key) return x;
+    return { ...x, q: key.q, t: key.t, max: key.max, expectedAnswer: key.a, awarded: scoreAnswer(key, x.userAnswer || "") };
+  });
+  return d;
+};
+</script>
+<script>
+(() => {
+if (examCode || invalidExamCode || !dbOk) return;
+const file = document.createElement("input"), up = document.createElement("button");
+file.type = "file"; file.accept = ".json,application/json"; file.style.display = "none";
+up.type = "button"; up.id = "uploadBankBtn"; up.className = "secondary hidden"; up.textContent = "⬆ Загрузить банк вопросов";
+up.onclick = () => file.click();
+file.onchange = async () => {
+  try {
+    let data;
+    try { data = JSON.parse(await file.files[0].text()); } catch (e) { file.value = ""; return alert("Файл повреждён: это не JSON."); }
+    const problem = checkBank(data);
+    if (problem) { file.value = ""; return alert(problem); }
+    const list = Array.isArray(data) ? data : data.questions;
+    const short = Object.entries({ ...{ easy: { count: 15 }, medium: { count: 10 }, hard: { count: 5 } }, ...data.levels })
+      .filter(([d, l]) => list.filter(x => x.d === d).length < l.count).map(([d]) => d);
+    if (!confirm(`Заменить банк? Вопросов в файле: ${list.length}.` + (short.length ? ` Не хватает вопросов уровня: ${short.join(", ")}, тест будет короче.` : ""))) { file.value = ""; return; }
+    await db.ref("bank").set(data);
+    useBank(data);
+    alert("Банк загружен, вопросов: " + list.length);
+  } catch (e) { showFirebaseError(e, "загрузка банка"); }
+  file.value = "";
+};
+const down = document.createElement("button");
+down.type = "button"; down.className = "secondary hidden"; down.style.marginTop = "12px"; down.textContent = "⬇ Скачать банк вопросов";
+down.onclick = () => window.bankData ? downloadText("bank.json", JSON.stringify(window.bankData, null, 1)) : alert("Банк ещё не загружен.");
+$("openBankSetupBtn").after(up, file);
+$("bankSearchInput").closest(".grid-2").before(down);
+let downloadRight = null;
+firebase.auth().onAuthStateChanged(u => {
+  downloadRight?.off(); downloadRight = null;
+  down.classList.add("hidden");
+  if (!u || u.isAnonymous) return;
+  if (u.uid === INSTRUCTOR_UID) return down.classList.remove("hidden");
+  downloadRight = db.ref(`perms/${u.uid}/download`);
+  downloadRight.on("value", s => down.classList.toggle("hidden", s.val() !== true), () => {});
+});
+firebase.auth().onAuthStateChanged(async user => {
+  try {
+    const claims = user ? await getAccountClaims(user) : {};
+    up.classList.toggle("hidden", claims.instructor !== true && claims.head !== true);
+  } catch (e) {
+    up.classList.add("hidden");
+    showFirebaseError(e, "проверка прав инструктора");
+  }
+  if (!user) return;
+  try {
+    const list = (await db.ref("bank").once("value")).val();
+    if (list) useBank(list);
+  } catch (e) { if (!/permission.denied/i.test(String(e.code || e.message))) showFirebaseError(e, "банк вопросов"); }
+});
+})();
+</script>
+<style>
+/* Панель инструктора: отдельная зона основного действия и аккуратная сетка инструментов */
+@media (min-width: 900px){
+  .wrap{width:min(1080px, calc(100% - 64px));padding:38px 0 64px}
+  .top{margin-bottom:24px}
+  #examinerSetup{padding:34px 38px;max-width:100%;margin:0 auto}
+  #examinerSetup h1{font-size:34px;line-height:1.2;margin:8px 0 12px}
+  #examinerSetup>p:not(.small){max-width:760px;font-size:16px;margin:0 0 24px}
+  #examinerSetup>.field{display:inline-block;vertical-align:top;width:calc(50% - 12px);margin:0 16px 14px 0!important}
+  #examinerSetup>.field:nth-of-type(3){margin-right:0!important}
+  #examinerSetup>.field label{display:block;margin-bottom:7px;font-weight:650}
+  #examinerSetup>.field input{width:100%;min-height:48px!important}
+  #examinerSetup>.small{margin:0 0 10px}
+  #examinerSetup>.actions-row{display:flex;align-items:center;margin:8px 0 0}
+  #createExamBtn{width:auto;min-width:230px;min-height:52px!important;padding:13px 24px!important}
+  #examinerSetup>.menu{margin-top:22px;padding-top:22px;border-top:1px solid var(--line);grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  #examinerSetup>.menu button{width:100%;min-height:58px!important;padding:14px 18px!important;text-align:center;white-space:normal}
+}
+@media (min-width:601px) and (max-width:899px){
+  .wrap{width:min(900px,calc(100% - 40px))}
+  #examinerSetup{padding:28px}
+  #examinerSetup>.menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px;width:100%}
+.menu button{margin:0!important;width:100%;min-height:50px!important;padding:12px 14px!important;white-space:normal}
+.menu .hidden{display:none!important}
+@media(max-width:600px){
+  #examinerSetup>.menu{grid-template-columns:1fr}
+  #examinerSetup>.actions-row{display:block}
+  #createExamBtn{width:100%}
+}
+.staff-edit details{border-top:1px solid var(--gold-line);padding:4px 0}
+.staff-edit summary{padding:9px 0;font-weight:700;cursor:pointer}
+.staff-edit .switch{display:flex!important;justify-content:space-between;align-items:center;gap:12px}
+.staff-edit .switch input{appearance:none;flex:none;width:42px!important;height:24px!important;border-radius:12px;background:#cbd2dc;position:relative;cursor:pointer}
+.staff-edit .switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.staff-edit .switch input:checked{background:#b08d2f}.staff-edit .switch input:checked::after{left:21px}
+ .task{position:relative}.task>.staff-collapse{position:absolute;top:8px;right:8px;margin:0!important;padding:7px 12px!important;min-height:34px!important;font-size:13px!important}
+#examinerSetup{box-shadow:0 10px 32px rgba(23,40,59,.06)}
+#examinerSetup .menu button{border-radius:11px}
+</style>
+<script>
+(() => {
+if (examCode || !dbOk) return;
+const menu = document.createElement("div"); menu.className = "menu";
+const all = [...$("examinerSetup").querySelectorAll("button")];
+const byText = t => all.find(b => b.textContent.includes(t));
+// Основное действие остаётся отдельно, остальные инструменты располагаются ниже
+// в самостоятельной сетке и не растягивают главную кнопку по высоте.
+$("examinerSetup").append(menu);
+menu.append(...[$("openBankSetupBtn"), $("openHistoryBtn"), byText("Загрузить банк"), byText("Выйти")].filter(Boolean));
+})();
+</script>
+<style>#attemptsBox .view{margin-top:8px}.trash-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.trash-actions button{margin:0!important;width:100%}.trash-actions .wipe{grid-column:1/-1;color:#b3261e}.view .ref{color:var(--green)}</style>
+<script>
+(() => {
+if (examCode || !dbOk) return;
+const make = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+const box = make("div", undefined, "task hidden");
+box.id = "attemptsBox";
+$("observerPanel").prepend(box);
+let watched = null, watchedCode = "";
+function show(list) {
+  const entries = Object.entries(list || {});
+  box.classList.toggle("hidden", !entries.length);
+  const view = make("div", undefined, "view");
+  let open = "";
+  box.replaceChildren(make("b", "Прошлые попытки"), ...entries.map(([n, d]) => {
+    const b = make("button", "Попытка " + n, "secondary");
+    b.type = "button";
+    b.onclick = () => {
+      open = open === n ? "" : n;
+      view.replaceChildren();
+      if (!open) return;
+      const back = () => {
+        const b = make("button", "← К нынешней попытке", "secondary");
+        b.type = "button";
+        b.onclick = () => { open = ""; view.replaceChildren(); box.scrollIntoView(); };
+        return b;
+      };
+      view.append(back(), fullReport(watchedCode + " · попытка " + n, d), back());
+    };
+    return b;
+  }), view);
+}
+const attach = attachObserverListener;
+attachObserverListener = code => {
+  attach(code);
+  if (watched) watched.off();
+  show(null);
+  watchedCode = code;
+  watched = db.ref("attempts/" + code);
+  watched.on("value", s => show(s.val()), e => showFirebaseError(e, "прошлые попытки (опубликуйте новые Rules)"));
+};
+})();
+</script>
+<style>.opt{padding:2px 0;font-size:14px}.opt.right{color:var(--green);font-weight:700}
+#attemptsBox{display:flex;flex-wrap:wrap;align-items:center;gap:6px}#attemptsBox b+button{margin-left:auto!important}
+#attemptsBox>button{padding:5px 10px!important;font-size:12px!important;min-height:30px!important}#attemptsBox .view{width:100%}
+body.no-unapprove #unapproveBtn{display:none!important}</style>
+<script>
+window.downloadText = (name, text) => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+window.optionsList = (q, chosen) => {
+  const list = document.createElement("div");
+  list.className = "ref-options";
+  const see = !document.body.classList.contains("no-ref");
+  (q.options || []).forEach((v, n) => {
+    const line = document.createElement("div"), right = see && v === q.a, mine = v === chosen;
+    line.className = "opt" + (right ? " right" : "");
+    line.textContent = `${"ABCDEFGH"[n]}. ${v}${right ? " ✓ правильный" : ""}${mine ? " ← ответ стажёра" : ""}`;
+    if (chosen !== undefined && see && (right || mine)) line.style.cssText = `background:hsl(${right ? 120 : 0} 70% 45% / .3);font-weight:700`;
+    list.append(line);
+  });
+  return list;
+};
+window.fullReport = (code, d, extra = []) => {
+  const make = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+  const view = make("div"), qs = d.questions || [], ans = d.answers || [], hide = document.body.classList.contains("no-ref");
+  const points = i => d.manual?.[i] ?? ans[i]?.awarded ?? 0;
+  const total = d.approved?.score ?? (d.noKeys ? "? (нет доступа к эталонам)" : Math.min(100, Math.round(ans.reduce((sum, a, i) => sum + points(i), 0))));
+  const when = t => t ? new Date(t).toLocaleString("ru-RU") : "—";
+  const LEVEL = { mandatory: "Обязательный", easy: "Лёгкий", medium: "Средний", hard: "Сложный" };
+  const summary = [`ОТЧЁТ #${code}`, `Стажёр: ${d.candidate || "—"}`, `Создал: ${d.creator ? who(d.creator) : "не записано"}`,
+    ...(d.retakeBy ? [`Пересдачу назначил: ${who(d.retakeBy)}`] : []),
+    `Создан: ${when(d.createdAt)}`, `Завершён: ${when(d.finishedAt)}${d.kicked ? " (прерван)" : ""}`,
+    `Проверил: ${d.approved ? d.approved.by + " · " + when(d.approved.at) : "не проверен"}`, ...extra,
+    `Балл: ${total} / 100`, `Отвечено: ${ans.length} из ${qs.length}`];
+  summary.forEach(line => view.append(make("div", line)));
+  if (d.approved) view.append(gradeBadge(d.approved.score));
+  const text = [...summary, ""];
+  qs.forEach((q, i) => {
+    const a = ans[i], item = make("div", undefined, "task");
+    const tag = `${LEVEL[q.d] || ""} · ${q.t || ""}`, answer = a ? a.userAnswer || "(пусто)" : "не отвечал";
+    const score = `Баллы: ${points(i)} из ${q.max}`;
+    item.append(make("div", tag, "small"), make("b", `${i + 1}. ${q.q}`), make("div", "Ответ: " + answer), make("div", "Эталон: " + q.a, "ref"), optionsList(q, a?.userAnswer), make("div", score, "small"));
+    view.append(item);
+    text.push(`${i + 1}. [${tag}] ${q.q}`, ...(q.options || []).map(v => `   - ${v}`), `Ответ: ${answer}`, ...(hide ? [] : [`Эталон: ${q.a}`]), score, "");
+  });
+  const download = make("button", "⬇ Скачать отчёт", "secondary");
+  download.type = "button";
+  download.onclick = () => downloadText(`report-${code.slice(0, 6)}.txt`, text.join("\n"));
+  view.append(download);
+  return view;
+};
+</script>
+<script>
+(() => {
+  if (examCode) return;
+  const panel = $("examinerSetup");
+  const signOut = [...panel.querySelectorAll("button")].find(b => b.textContent.trim() === "Выйти");
+  const inside = document.createElement("div"), toggle = document.createElement("button");
+  inside.className = "hidden";
+  inside.append(...[...panel.childNodes].filter(n => n !== signOut));
+  toggle.type = "button";
+  toggle.className = "secondary";
+  toggle.style.cssText = "display:block;width:100%";
+  const label = () => toggle.textContent = inside.classList.contains("hidden") ? "Экзамены и аттестация ▸" : "Экзамены и аттестация ▾";
+  toggle.onclick = () => { inside.classList.toggle("hidden"); label(); };
+  label();
+  panel.append(toggle, inside);
+  if (signOut) { signOut.style.cssText = "display:block;width:100%;margin-top:8px"; panel.append(signOut); }
+})();
+</script>
+<script>
+/* ---------- Автообновление сайта ---------- */
+(() => {
+  let base = null, stale = false, last = Date.now();
+  ["pointerdown", "keydown", "scroll"].forEach(e => addEventListener(e, () => last = Date.now(), true));
+  const get = cache => fetch(location.href, { cache }).then(r => r.ok ? r.text() : null).catch(() => null);
+  const busy = () => (examCode && (candQuestions.length || $("retakeOver"))) ||
+    [...document.querySelectorAll("input:not([type=checkbox]):not([readonly]),textarea:not([readonly])")].some(x => x.offsetParent && x.type !== "file" && x.value !== x.defaultValue);
+  const apply = () => { if (stale && !busy() && (document.hidden || Date.now() - last > 15000)) location.reload(); };
+  const check = async () => { const t = await get("reload"); if (t && base && t !== base) stale = true; apply(); };
+  get("force-cache").then(t => { base = t; check(); });
+  setInterval(check, 60000); setInterval(apply, 5000);
+  addEventListener("visibilitychange", check);
+})();
+
+/* ---------- Логи ---------- */
+(() => {
+  if (examCode || !dbOk) return;
+  const auth = firebase.auth(), proto = Object.getPrototypeOf(db.ref("logs"));
+  const orig = { set: proto.set, update: proto.update, remove: proto.remove };
+  const TYPES = { create: "Создание аттестации", grade: "Баллы и отметки", approve: "Утверждение", retake: "КД и пересдача", trash: "Удаление и восстановление", staff: "Сотрудники и доступы", bank: "Банк вопросов", report: "Скачивание отчётов", login: "Вход и выход" };
+  const val = async p => { try { return (await db.ref(p).once("value")).val(); } catch (e) { return null; } };
+  async function log(type, text, code, target) {
+    const u = auth.currentUser;
+    if (!u || u.isAnonymous) return;
+    const head = u.uid === HEAD;
+    const nick = await val(`staff/${u.uid}/nick`) || (head ? "Руководство" : u.email || "—");
+    const rank = head ? "КГБ" : await val(`ranks/${u.uid}`) || "Инструктор УКиА";
+    if (code) { const c = await val(`exams/${code}/candidate`) || await val(`trash/${code}/candidate`); if (c) text += ` · стажёр ${c}`; }
+    if (target) text += ` · сотрудник ${await val(`staff/${target}/nick`) || "без ника"} (UID ${target})`;
+    const r = db.ref("logs").push();
+    await orig.set.call(r, { uid: u.uid, nick, rank, type, text, code: code || null, at: firebase.database.ServerValue.TIMESTAMP }).catch(e => console.warn("log", e));
+  }
+  function track(path, v) {
+    const [root, id, sub, n] = path.split("/");
+    if (root === "exams" && id) {
+      if (!sub && v) log("create", "Создал аттестацию", id);
+      if (sub === "manual") log("grade", `Изменил балл: вопрос ${+n + 1} → ${v}`, id);
+      if (sub === "mark") log("grade", `Вопрос ${+n + 1}: ${v ? "зачтён" : "не зачтён"}`, id);
+      if (sub === "approved") log("approve", v ? `Утвердил результат: ${v.score}/100` : "Отменил подтверждение", id);
+    }
+    if (root === "retakes" && sub === "until" && v) log("retake", `Установил КД до ${new Date(v).toLocaleString("ru-RU")}`, id);
+    if (root === "perms") log("staff", `Изменил «${RIGHT_NAMES[sub] || sub}»: ${v === true ? "вкл" : v === false || v === null ? "выкл" : v}`, null, id);
+    if (root === "ranks") log("staff", v ? `Назначил звание «${v}»` : "Снял звание", null, id);
+    if (root === "staff" && v && id !== auth.currentUser?.uid) log("staff", `Изменил ник на «${v.nick}»`, null, id);
+    if (root === "instructors") log("staff", v ? "Добавил инструктора" : "Убрал из инструкторов", null, id);
+    if (root === "trash" && !v) log("trash", "Удалил тест окончательно", id);
+    if (root === "bank") log("bank", "Загрузил банк вопросов");
+  }
+  const RIGHT_NAMES = { delete: "Удаление тестов", purge: "Очистка корзины", addStaff: "Добавление инструкторов", attested: "Аттестованные", report: "Скачивание отчётов", upload: "Загрузка банка", download: "Скачивание банка", create: "Создавать экзамены", cooldown: "КД пересдачи", history: "Архив тестов", ref: "Эталоны и банк", grade: "Менять баллы", approve: "Утверждать", unapprove: "Отменять подтверждение", retake: "Разрешать пересдачу", staff: "Раздел «Сотрудники»", manage: "Настройка сотрудников", trash: "Корзина", logs: "Логи", blocked: "Доступ приостановлен", note: "Задание" };
+  ["set", "update", "remove"].forEach(name => proto[name] = function (...args) {
+    const path = decodeURIComponent(new URL(this.toString()).pathname).replace(/^\/|\/$/g, "");
+    const result = orig[name].apply(this, args);
+    result.then(() => {
+      if (name !== "update") return track(path, name === "set" ? args[0] : null);
+      if (path) return;
+      const data = args[0] || {};
+      Object.entries(data).forEach(([k, v]) => {
+        const [root, id, sub] = k.split("/");
+        if (root === "trash") log("trash", v ? "Удалил тест в корзину" : "Восстановил тест из корзины", id);
+        if (root === "exams" && sub === "retakeBy") log("retake", "Разрешил пересдачу", id);
+      });
+    }, () => {});
+    return result;
+  });
+  const download = window.downloadText;
+  window.downloadText = (name, text) => { download(name, text); log("report", `Скачал файл ${name}`); };
+  const out = auth.signOut.bind(auth);
+  auth.signOut = async () => { await log("login", "Вышел"); try { sessionStorage.removeItem("logged"); } catch (e) {} return out(); };
+
+  const open = document.createElement("button"), page = document.createElement("section");
+  open.id = "logsBtn"; open.type = "button"; open.textContent = "Логи"; open.className = "hidden";
+  page.id = "logsPage"; page.className = "hidden";
+  const back = document.createElement("button"), who_ = document.createElement("select"), what = document.createElement("select"), rows = document.createElement("div");
+  back.textContent = "← Назад";
+  page.append(back, Object.assign(document.createElement("h2"), { textContent: "Логи" }), who_, what, rows);
+  document.body.append(page);
+  const staffPage = [...document.querySelectorAll("main section")].find(x => x.querySelector("h2")?.textContent === "Сотрудники");
+  staffPage.prepend(open);
+  what.add(new Option("Все действия", ""));
+  Object.entries(TYPES).forEach(([k, t]) => what.add(new Option(t, k)));
+  let all = [], query = null, people = null, staff = {};
+  function draw() {
+    const chosen = who_.value;
+    who_.replaceChildren(new Option("Все сотрудники", ""), ...[...new Map([...all.map(x => [x.uid, x.nick]), [HEAD, window.headNick || "Руководство"], ...Object.entries(staff).map(([id, v]) => [id, v.nick])])].map(([id, nick]) => new Option(nick, id)));
+    who_.value = chosen;
+    const list = all.filter(x => (!who_.value || x.uid === who_.value) && (!what.value || x.type === what.value));
+    rows.replaceChildren(...list.map(x => {
+      const d = document.createElement("div");
+      [`${x.nick} · ${x.rank}`, x.text, `${new Date(x.at).toLocaleString("ru-RU")}${x.code ? " · тест #" + x.code.slice(0, 6) : ""}`, "UID: " + x.uid]
+        .forEach((t, i) => d.append(Object.assign(document.createElement(i ? "span" : "b"), { textContent: t }), document.createElement("br")));
+      return d;
+    }));
+    if (!list.length) rows.textContent = "Записей нет.";
+  }
+  who_.onchange = what.onchange = draw;
+  const close = () => { page.classList.add("hidden"); query?.off(); query = null; people?.off(); people = null; };
+  back.onclick = close;
+  open.onclick = () => {
+    page.classList.remove("hidden"); rows.textContent = "Загрузка…";
+    people?.off();
+    people = db.ref("staff");
+    people.on("value", s => { staff = s.val() || {}; draw(); }, () => {});
+    query = db.ref("logs").limitToLast(500);
+    query.on("value", s => { all = Object.values(s.val() || {}).reverse(); draw(); }, () => rows.textContent = "Нет доступа к логам. Проверьте Rules в Firebase.");
+  };
+
+  /* списки обновляются сами */
+  let timer, live = [];
+  const refresh = () => { clearTimeout(timer); timer = setTimeout(() => {
+    const find = document.querySelector('main section:not(.hidden) input[type=search][placeholder^="Поиск по нику стажёра"]');
+    find?.onchange();
+    const trash = $("trashBtn");
+    if (trash && !find && [...document.querySelectorAll("main section:not(.hidden) h2")].some(h => h.textContent.includes("Удал"))) trash.click();
+  }, 500); };
+  let perm = null;
+  auth.onAuthStateChanged(u => {
+    perm?.off(); perm = null; live.forEach(r => r.off("value", refresh)); live = [];
+    open.classList.add("hidden"); close();
+    if (!u || u.isAnonymous) return;
+    live = [db.ref("exams"), db.ref("trash")];
+    live.forEach(r => r.on("value", refresh, () => {}));
+    if (u.uid === HEAD) open.classList.remove("hidden");
+    else {
+      perm = db.ref(`perms/${u.uid}/logs`);
+      perm.on("value", s => { open.classList.toggle("hidden", s.val() !== true); if (s.val() !== true) close(); }, () => {});
+    }
+    try { if (!sessionStorage.getItem("logged")) { sessionStorage.setItem("logged", "1"); setTimeout(() => log("login", "Вошёл"), 2000); } } catch (e) {}
+  });
+})();
+</script>
+<script>
+/* ---------- Аттестованные ---------- */
+(() => {
+  if (!dbOk) return;
+  const PASS = 41, root = () => db.ref("attested");
+  const all = async () => Object.entries((await root().once("value")).val() || {});
+  window.findAttested = async nick => {
+    try { return (await all()).map(x => x[1]).find(x => x.nick.trim().toLowerCase() === nick.trim().toLowerCase()); } catch (e) { return null; }
+  };
+  window.attest = async (code, score, by) => {
+    if (score < PASS) return;
+    const d = (await db.ref("exams/" + code).once("value")).val();
+    await db.ref("attested/" + (d.device || "old-" + code)).set({ nick: d.candidate, score, by, byUid: firebase.auth().currentUser.uid, code, device: d.device || null, at: Date.now() });
+  };
+  window.isAttested = async code => (await all()).some(x => x[1].code === code);
+  window.unattest = async code => { for (const [k, v] of await all()) if (v.code === code) await db.ref("attested/" + k).remove(); };
+
+  if (examCode) {
+    let device = "";
+    try {
+      device = localStorage.getItem("deviceCode") || "";
+      if (!device) {
+        device = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n % 10).join("");
+        localStorage.setItem("deviceCode", device);
+      }
+    } catch (e) { return; }
+    const stop = document.createElement("div");
+    stop.style.cssText = "position:fixed;inset:0;z-index:99;background:#fbf5e8;color:#2b220c;display:none;place-content:center;text-align:center;padding:24px;font-size:20px";
+    document.body.append(stop);
+    db.ref("attested/" + device).on("value", s => {
+      const v = s.val(), blocked = v && v.code !== examCode;
+      stop.style.display = blocked ? "grid" : "none";
+      if (blocked) stop.textContent = `Вы уже аттестованы (${v.nick}). Повторное прохождение невозможно. Код устройства: ${device}`;
+    }, () => {});
+    db.ref(`exams/${examCode}/status`).on("value", async s => {
+      if (s.val() !== "started" || stop.style.display !== "none") return;
+      const r = db.ref(`exams/${examCode}/device`);
+      try { if (!(await r.once("value")).exists()) await r.set(device); } catch (e) {}
+    });
+    return;
+  }
+
+  const open = document.createElement("button"), page = document.createElement("section");
+  open.type = "button"; open.id = "attestedBtn"; open.className = "secondary"; open.textContent = "Аттестованные"; open.style.gridColumn = "2";
+  const upload = [...document.querySelectorAll("button")].find(b => b.textContent.includes("Загрузить банк"));
+  (upload || $("openHistoryBtn")).after(open);
+  page.id = "attestedPage"; page.className = "hidden";
+  const back = document.createElement("button"), rows = document.createElement("div");
+  back.textContent = "← Назад";
+  page.append(back, Object.assign(document.createElement("h2"), { textContent: "Аттестованные" }), rows);
+  document.body.append(page);
+  let query = null;
+  back.onclick = () => { page.classList.add("hidden"); query?.off(); };
+  firebase.auth().onAuthStateChanged(u => { if (!u) back.onclick(); });
+  open.onclick = () => {
+    page.classList.remove("hidden"); rows.textContent = "Загрузка…";
+    query?.off();
+    query = root();
+    query.on("value", s => {
+      rows.replaceChildren(...Object.entries(s.val() || {}).sort((a, b) => b[1].at - a[1].at).map(([key, v]) => {
+        const item = document.createElement("div"), name = document.createElement("b"), cancel = document.createElement("button");
+        name.textContent = v.nick;
+        cancel.textContent = "Отменить аттестацию"; cancel.className = "cancelAtt"; cancel.style.marginLeft = "10px";
+        cancel.onclick = async () => {
+          if (!confirm(`Отменить аттестацию ${v.nick}?`)) return;
+          try {
+            const exam = db.ref("exams/" + v.code);
+            if ((await exam.child("approved").once("value")).exists()) await exam.child("approved").remove();
+            await db.ref("attested/" + key).remove();
+          } catch (e) { alert("Не удалось отменить: " + e.message); }
+        };
+        const test = document.createElement("button");
+        test.textContent = "Посмотреть тест";
+        test.onclick = async () => {
+          try {
+            const raw = (await db.ref("exams/" + v.code).once("value")).val();
+            if (!raw) return alert("Тест не найден.");
+            const full = await window.unlock(v.code, raw), close = document.createElement("button");
+            close.textContent = "← К списку"; close.onclick = () => open.onclick();
+            query?.off();
+            rows.replaceChildren(close, window.fullReport(v.code, full));
+            page.scrollTop = 0;
+          } catch (e) { alert("Не удалось открыть тест: " + e.message); }
+        };
+        name.style.cssText = "display:block;margin-bottom:6px";
+        cancel.style.marginLeft = "0";
+        item.append(name, test, " ", cancel);
+        [`Оценка: ${v.score}/100`, `Аттестовал: ${v.by}`, `Код устройства: ${v.device || "нет"}`, new Date(v.at).toLocaleString("ru-RU")]
+          .forEach(t => item.append(Object.assign(document.createElement("div"), { textContent: t })));
+        return item;
+      }));
+      if (!rows.children.length) rows.textContent = "Пока никого нет.";
+    }, () => rows.textContent = "Нет доступа. Обновите Rules в Firebase.");
+  };
+})();
+</script>
+<script>
+(() => {
+  const mark = () => document.querySelectorAll("button:not(.dlreport)").forEach(b => { if (b.textContent.includes("Скачать отчёт")) b.classList.add("dlreport"); });
+  mark();
+  new MutationObserver(mark).observe(document.body, { childList: true, subtree: true });
+  if (examCode || !dbOk) return;
+  let nick = null;
+  firebase.auth().onAuthStateChanged(u => {
+    nick?.off(); nick = null;
+    if (!u || u.isAnonymous) return;
+    nick = db.ref(`staff/${HEAD}/nick`);
+    nick.on("value", s => window.headNick = s.val() || "", () => {});
+  });
+})();
+</script>
+<style>
+#logsBtn{float:right}
+#logsPage{position:fixed;inset:0;z-index:45;background:#fbf5e8;color:#2b220c;padding:16px;overflow:auto}
+#logsPage select,#logsPage button{font:inherit;padding:8px;margin:0 6px 8px 0;max-width:100%}
+#logsPage div>div{border-bottom:1px solid #d9c58a;padding:8px 0;overflow-wrap:anywhere}
+#logsBtn.hidden,#logsPage.hidden{display:none}
+body.no-create #examinerSetup h1,body.no-create #examinerSetup h1~p,body.no-create #examinerSetup .field{display:none!important}
+body.no-staff .emblem{cursor:default}
+#attestedPage{position:fixed;inset:0;z-index:45;background:#fbf5e8;color:#2b220c;padding:16px;overflow:auto}
+#attestedPage.hidden{display:none}
+#attestedPage button{font:inherit;padding:8px}
+#attestedPage>div>div{border-bottom:1px solid #d9c58a;padding:10px 0;overflow-wrap:anywhere}
+body.no-unapprove .cancelAtt{display:none}
+#logsPage button,#attestedPage button,#logsBtn{background:var(--surface-2)!important;color:var(--text)!important;border:1px solid var(--line-strong)!important;border-radius:11px!important;font-weight:600!important;padding:10px 16px!important;min-height:44px}
+#logsPage select{border:1px solid var(--line-strong);border-radius:11px;min-height:44px;background:#fff}
+#attestedPage button{margin:6px 6px 6px 0}
+body.no-attested #attestedBtn,body.no-attested #attestedPage,body.no-upload #uploadBankBtn,body.no-report .dlreport{display:none!important}
+input[placeholder^="Поиск"]{width:100%;box-sizing:border-box;border:1px solid var(--line-strong)!important;border-radius:11px!important;background:#fff!important;padding:12px 14px!important;min-height:44px;margin:8px 0}
+.bulk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.bulk button{margin:0!important}
+</style>
+</body>
+</html>
