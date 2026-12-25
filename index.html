@@ -1101,12 +1101,11 @@ function render(code) {
       box.append(el("div", `Баллы: ${points(d, i)} из ${q.max}${d.manual?.[i] !== undefined ? " (изменено вручную)" : ""}`), inp, btn("Изменить балл", () => {
         const v = Math.max(0, Math.min(q.max, Math.round((Number(inp.value) || 0) * 100) / 100));
         inp.blur();
-        if (!window.askReason(`Изменить балл на ${v}?`)) { inp.value = points(d, i); return; }
         db.ref(`exams/${code}/manual/${i}`).set(v).catch(fail("изменение балла"));
       }));
     } else if (a && !q.max) {
       const m = d.mark?.[i];
-      const set = v => window.askReason("Изменить отметку?") && db.ref(`exams/${code}/mark/${i}`).set(v).catch(fail("отметка"));
+      const set = v => db.ref(`exams/${code}/mark/${i}`).set(v).catch(fail("отметка"));
       box.append(el("div", m === true ? "✓ Зачтено" : m === false ? "✗ Не зачтено" : "Не проверено"), btn("Зачесть", () => set(true)), btn("Не зачесть", () => set(false)));
     }
     if (a && !d.noKeys) {
@@ -1312,7 +1311,7 @@ async function openRights(box, id, nick, rank) {
       const toggle = (parent, key, text, checked) => {
         const line = make("label"), c = make("input");
         line.className = "switch"; c.type = "checkbox"; c.checked = checked;
-        c.onchange = () => key === "blocked" && !window.askReason(c.checked ? "Приостановить доступ?" : "Вернуть доступ?") ? (c.checked = !c.checked) : ref(`perms/${id}/${key}`).set(c.checked).catch(e => { c.checked = !c.checked; fail("права")(e); });
+        c.onchange = () => key === "blocked" && c.checked && !window.askReason("Приостановить доступ?") ? (c.checked = !c.checked) : ref(`perms/${id}/${key}`).set(c.checked).catch(e => { c.checked = !c.checked; fail("права")(e); });
         line.append(make("span", text), c); parent.append(line); boxes[key] = c;
       };
       [["📝 Экзамены", ["create", "retake", "cooldown"]], ["✅ Проверка и аттестация", ["grade", "approve", "unapprove", "attested"]], ["📚 Банк и эталоны", ["ref", "download", "upload"]], ["🗄 Архив и отчёты", ["history", "report", "delete", "trash", "purge"]], ["👥 Состав и логи", ["staff", "manage", "addStaff", "logs"]]]
@@ -1557,8 +1556,7 @@ if (!examCode && !invalidExamCode) {
     const m = Number(minutes.value);
     if (minutes.value === "" || !(m >= 0)) return alert("Введите КД в часах (0 — сразу).");
     try {
-      if (!window.askReason("Установить КД пересдачи?")) return;
-    await ref(`retakes/${code}/request`).remove();
+      await ref(`retakes/${code}/request`).remove();
       await ref(`retakes/${code}/until`).set(Math.round(now() + m * 3600000));
       minutes.value = "";
     } catch (e) { fail("КД")(e); }
@@ -1755,18 +1753,21 @@ function closest(x, pool) {
   return pool.map(v => [rank(v), v]).sort((a, b) => b[0] - a[0]).slice(0, 9).map(p => p[1]);
 }
 const pick = (a, n) => shuffle([...a]).slice(0, n);
-buildQuestionSet = () => shuffle(Object.entries(levels).flatMap(([d, level]) => {
+buildQuestionSet = () => {
+  const seen = new Set(), unique = shuffle([...bank]).filter(x => !seen.has(x.a.toLowerCase()) && seen.add(x.a.toLowerCase()));
+  return shuffle(Object.entries(levels).flatMap(([d, level]) => {
   // сначала берём заданное число из каждого раздела, остаток добираем из любых
-  const same = bank.filter(x => x.d === d);
+  const same = unique.filter(x => x.d === d);
   const chosen = sources.flatMap(src => pick(same.filter(x => x.t.startsWith(src.tag)), src[d] || 0));
   chosen.push(...pick(same.filter(x => !chosen.includes(x)), Math.max(0, level.count - chosen.length)));
   const open = Math.min(level.open, chosen.length), unit = level.points / (chosen.length + open || 1);
   return shuffle(chosen).map((x, i) => {
     const q = { d, t: x.t, q: x.q, a: x.a, e: x.e || "", key: x.key || null, max: Math.round(unit * (i < open ? 2 : 1) * 100) / 100 };
-    if (i >= open) q.options = shuffle([x.a, ...pick(x.wrong?.length >= 3 ? x.wrong : closest(x, [...new Set(x.pool || ustavPool)].filter(v => v !== x.a)), 3)]);
+    if (i >= open) q.options = shuffle([x.a, ...pick(x.wrong?.length >= 2 ? x.wrong : closest(x, [...new Set(x.pool || ustavPool)].filter(v => v !== x.a)), 3)]);
     return q;
   });
 }));
+};
 window.checkBank = data => {
   const list = Array.isArray(data) ? data : data?.questions;
   if (!Array.isArray(list) || !list.length) return "В файле нет списка вопросов.";
@@ -1837,7 +1838,7 @@ async function load() {
         }),
         button("↩ Вернуть", () => {
           const { deletedAt, deletedBy, ...exam } = d;
-          window.askReason("Восстановить тест из корзины?") && db.ref().update({ ["exams/" + code]: exam, ["trash/" + code]: null }).then(load).catch(fail("восстановление"));
+          db.ref().update({ ["exams/" + code]: exam, ["trash/" + code]: null }).then(load).catch(fail("восстановление"));
         }));
       {
         const wipe = button("Удалить окончательно", () => {
@@ -1907,7 +1908,7 @@ file.onchange = async () => {
     const list = Array.isArray(data) ? data : data.questions;
     const short = Object.entries({ ...{ easy: { count: 15 }, medium: { count: 10 }, hard: { count: 5 } }, ...data.levels })
       .filter(([d, l]) => list.filter(x => x.d === d).length < l.count).map(([d]) => d);
-    if (!window.askReason(`Заменить банк? Вопросов в файле: ${list.length}.` + (short.length ? ` Не хватает вопросов уровня: ${short.join(", ")}, тест будет короче.` : ""))) { file.value = ""; return; }
+    if (!confirm(`Заменить банк? Вопросов в файле: ${list.length}.` + (short.length ? ` Не хватает вопросов уровня: ${short.join(", ")}, тест будет короче.` : ""))) { file.value = ""; return; }
     await db.ref("bank").set(data);
     useBank(data);
     alert("Банк загружен, вопросов: " + list.length);
