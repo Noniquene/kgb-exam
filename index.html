@@ -1101,11 +1101,12 @@ function render(code) {
       box.append(el("div", `Баллы: ${points(d, i)} из ${q.max}${d.manual?.[i] !== undefined ? " (изменено вручную)" : ""}`), inp, btn("Изменить балл", () => {
         const v = Math.max(0, Math.min(q.max, Math.round((Number(inp.value) || 0) * 100) / 100));
         inp.blur();
+        if (!window.askReason(`Изменить балл на ${v}?`)) { inp.value = points(d, i); return; }
         db.ref(`exams/${code}/manual/${i}`).set(v).catch(fail("изменение балла"));
       }));
     } else if (a && !q.max) {
       const m = d.mark?.[i];
-      const set = v => db.ref(`exams/${code}/mark/${i}`).set(v).catch(fail("отметка"));
+      const set = v => window.askReason("Изменить отметку?") && db.ref(`exams/${code}/mark/${i}`).set(v).catch(fail("отметка"));
       box.append(el("div", m === true ? "✓ Зачтено" : m === false ? "✗ Не зачтено" : "Не проверено"), btn("Зачесть", () => set(true)), btn("Не зачесть", () => set(false)));
     }
     if (a && !d.noKeys) {
@@ -1175,7 +1176,7 @@ async function loadHistory() {
         btn("Открыть", () => openExam(code, d)),
         Object.assign(btn("Удалить", async () => {
           if (await window.isAttested(code)) return alert("Тест прикреплён к аттестованному. Сначала отмените аттестацию в разделе «Аттестованные».");
-        if (!confirm(`Удалить тест «${d.candidate}» в корзину?`)) return;
+        if (!window.askReason(`Удалить тест «${d.candidate}» в корзину?`)) return;
           try { const full = (await db.ref("exams/" + code).once("value")).val(); await db.ref().update({ ["trash/" + code]: { ...full, deletedAt: Date.now(), deletedBy: await window.getCreator() }, ["exams/" + code]: null }); loadHistory(); } catch (e) { fail("удаление")(e); }
         }), { className: "secondary del" }));
       return box;
@@ -1281,14 +1282,6 @@ const RIGHTS = { delete: "Удалять тесты в корзину", purge: "
 const allowedBy = (rights, key) => rights?.[key] === true;
 let canManage = false;
 const RANKS = ["Инструктор УКиА", "Старший инструктор УКиА", "Зам. начальника УКиА", "Начальник УКиА"];
-function bulk(keys, boxes) {
-  const row = make("div");
-  row.className = "bulk";
-  [["Включить всё", true], ["Выключить всё", false]].forEach(([text, on]) => row.append(button(text, () =>
-    keys.forEach(k => { const c = boxes[k]; if (c && c.checked !== on) { c.checked = on; c.onchange(); } }))));
-  row.querySelectorAll("button").forEach(b => b.classList.add("secondary"));
-  return row;
-}
 async function openRights(box, id, nick, rank) {
   try {
     const now = me === HEAD ? (await ref("perms/" + id).once("value")).val() || {} : {};
@@ -1306,9 +1299,10 @@ async function openRights(box, id, nick, rank) {
     const field = (parent, title, input, onsave) => { input.onchange = () => onsave(input.value.trim()); parent.append(make("div", title), input); };
 
     const profile = section("👤 Профиль");
-    const pick = make("select"); [...new Set([...RANKS, rank])].forEach(r => pick.append(make("option", r))); pick.value = rank;
+    const pick = make("select"); if (!RANKS.includes(rank)) { const none = make("option", "Выберите звание"); none.value = ""; none.disabled = true; none.hidden = true; pick.append(none); }
+    RANKS.forEach(r => pick.append(make("option", r))); pick.value = RANKS.includes(rank) ? rank : "";
     field(profile, "Звание", pick, v => save("ranks/" + id, v).then(() => box.children[1].textContent = v));
-    const own = make("input"); own.maxLength = 40; own.placeholder = "Введите своё звание";
+    const own = make("input"); own.maxLength = 40; own.placeholder = "Введите своё звание"; if (!RANKS.includes(rank)) own.value = rank;
     field(profile, "Своё звание", own, v => v && save("ranks/" + id, v).then(() => box.children[1].textContent = v));
     const name = make("input"); name.value = nick; name.maxLength = 30;
     field(profile, "Ник", name, v => v && save("staff/" + id, { nick: v }).then(() => { box.children[0].textContent = v; if (id === HEAD) myNick = window.headNick = v; }));
@@ -1318,12 +1312,11 @@ async function openRights(box, id, nick, rank) {
       const toggle = (parent, key, text, checked) => {
         const line = make("label"), c = make("input");
         line.className = "switch"; c.type = "checkbox"; c.checked = checked;
-        c.onchange = () => ref(`perms/${id}/${key}`).set(c.checked).catch(e => { c.checked = !c.checked; fail("права")(e); });
+        c.onchange = () => key === "blocked" && !window.askReason(c.checked ? "Приостановить доступ?" : "Вернуть доступ?") ? (c.checked = !c.checked) : ref(`perms/${id}/${key}`).set(c.checked).catch(e => { c.checked = !c.checked; fail("права")(e); });
         line.append(make("span", text), c); parent.append(line); boxes[key] = c;
       };
-      [["📝 Экзамены", ["create", "cooldown", "retake", "delete"]], ["✅ Проверка", ["ref", "download", "upload", "grade", "approve"]], ["🎓 Аттестованные", ["attested", "unapprove", "report"]], ["🔑 Доступ", ["history", "trash", "purge", "staff", "manage", "addStaff", "logs"]]]
-        .forEach(([title, keys]) => { const d = section(title); d.append(bulk(keys, boxes)); keys.forEach(k => toggle(d, k, RIGHTS[k], allowedBy(now, k))); });
-      profile.after(bulk(Object.keys(RIGHTS), boxes));
+      [["📝 Экзамены", ["create", "retake", "cooldown"]], ["✅ Проверка и аттестация", ["grade", "approve", "unapprove", "attested"]], ["📚 Банк и эталоны", ["ref", "download", "upload"]], ["🗄 Архив и отчёты", ["history", "report", "delete", "trash", "purge"]], ["👥 Состав и логи", ["staff", "manage", "addStaff", "logs"]]]
+        .forEach(([title, keys]) => { const d = section(title); keys.forEach(k => toggle(d, k, RIGHTS[k], allowedBy(now, k))); });
 
       const extra = section("⚙️ Служебные настройки");
       toggle(extra, "blocked", "⛔ Приостановить доступ", now.blocked === true);
@@ -1331,7 +1324,7 @@ async function openRights(box, id, nick, rank) {
       field(extra, "Задание инструктору (он увидит его в меню)", note, v => save(`perms/${id}/note`, v || null));
       extra.append(button("Скопировать UID", () => navigator.clipboard.writeText(id).catch(() => alert(id))),
         button("Убрать из инструкторов", async () => {
-          if (!confirm(`Убрать «${nick}»?`)) return;
+          if (!window.askReason(`Убрать «${nick}» из инструкторов?`)) return;
           try { for (const node of ["instructors/", "perms/", "ranks/", "staff/"]) await ref(node + id).remove(); box.remove(); } catch (e) { fail("удаление сотрудника")(e); }
         }));
     }
@@ -1466,7 +1459,7 @@ if (!examCode && !invalidExamCode) {
   authorBox.append(retaker);
   $("obsReportWrap").before(authorBox);
   const undo = button("↩ Отменить подтверждение", () => {
-    if (confirm("Отменить подтверждение? После этого можно изменить баллы и задать КД на пересдачу.")) ref(`exams/${currentCode}/approved`).remove().then(() => window.unattest(currentCode)).catch(fail("отмена подтверждения"));
+    if (window.askReason("Отменить подтверждение? После этого можно изменить баллы и задать КД на пересдачу.")) ref(`exams/${currentCode}/approved`).remove().then(() => window.unattest(currentCode)).catch(fail("отмена подтверждения"));
   });
   undo.id = "unapproveBtn";
   box.append(undo);
@@ -1564,7 +1557,8 @@ if (!examCode && !invalidExamCode) {
     const m = Number(minutes.value);
     if (minutes.value === "" || !(m >= 0)) return alert("Введите КД в часах (0 — сразу).");
     try {
-      await ref(`retakes/${code}/request`).remove();
+      if (!window.askReason("Установить КД пересдачи?")) return;
+    await ref(`retakes/${code}/request`).remove();
       await ref(`retakes/${code}/until`).set(Math.round(now() + m * 3600000));
       minutes.value = "";
     } catch (e) { fail("КД")(e); }
@@ -1572,7 +1566,7 @@ if (!examCode && !invalidExamCode) {
   const allow = button("✓ Разрешить пересдачу", async () => {
     if (myId() !== HEAD && (await ref(`perms/${myId()}/retake`).once("value")).val() !== true)
       return alert("У вас нет права разрешать пересдачу.");
-    if (!confirm("Разрешить пересдачу с полностью новым набором вопросов?\nЗапись в архиве останется той же, предыдущие ответы будут очищены.")) return;
+    if (!window.askReason("Разрешить пересдачу с новым набором вопросов? Предыдущие ответы будут очищены.")) return;
     allow.disabled = true;
     try {
       if (!bank.length) throw new Error("Банк вопросов не загружен.");
@@ -1843,11 +1837,11 @@ async function load() {
         }),
         button("↩ Вернуть", () => {
           const { deletedAt, deletedBy, ...exam } = d;
-          db.ref().update({ ["exams/" + code]: exam, ["trash/" + code]: null }).then(load).catch(fail("восстановление"));
+          window.askReason("Восстановить тест из корзины?") && db.ref().update({ ["exams/" + code]: exam, ["trash/" + code]: null }).then(load).catch(fail("восстановление"));
         }));
       {
         const wipe = button("Удалить окончательно", () => {
-          if (confirm(`Удалить «${d.candidate}» окончательно? Вернуть будет нельзя.`)) db.ref("trash/" + code).remove().then(load).catch(fail("удаление"));
+          if (window.askReason(`Удалить «${d.candidate}» окончательно? Вернуть будет нельзя.`)) db.ref("trash/" + code).remove().then(load).catch(fail("удаление"));
         });
         wipe.classList.add("wipe");
         actions.append(wipe);
@@ -1913,7 +1907,7 @@ file.onchange = async () => {
     const list = Array.isArray(data) ? data : data.questions;
     const short = Object.entries({ ...{ easy: { count: 15 }, medium: { count: 10 }, hard: { count: 5 } }, ...data.levels })
       .filter(([d, l]) => list.filter(x => x.d === d).length < l.count).map(([d]) => d);
-    if (!confirm(`Заменить банк? Вопросов в файле: ${list.length}.` + (short.length ? ` Не хватает вопросов уровня: ${short.join(", ")}, тест будет короче.` : ""))) { file.value = ""; return; }
+    if (!window.askReason(`Заменить банк? Вопросов в файле: ${list.length}.` + (short.length ? ` Не хватает вопросов уровня: ${short.join(", ")}, тест будет короче.` : ""))) { file.value = ""; return; }
     await db.ref("bank").set(data);
     useBank(data);
     alert("Банк загружен, вопросов: " + list.length);
@@ -2142,6 +2136,7 @@ window.fullReport = (code, d, extra = []) => {
   const TYPES = { create: "Создание аттестации", grade: "Баллы и отметки", approve: "Утверждение", retake: "КД и пересдача", trash: "Удаление и восстановление", staff: "Сотрудники и доступы", bank: "Банк вопросов", report: "Скачивание отчётов", login: "Вход и выход" };
   const val = async p => { try { return (await db.ref(p).once("value")).val(); } catch (e) { return null; } };
   async function log(type, text, code, target) {
+    if (current) text += ` · Причина: ${current}`;
     const u = auth.currentUser;
     if (!u || u.isAnonymous) return;
     const head = u.uid === HEAD;
@@ -2152,6 +2147,7 @@ window.fullReport = (code, d, extra = []) => {
     const r = db.ref("logs").push();
     await orig.set.call(r, { uid: u.uid, nick, rank, type, text, code: code || null, at: firebase.database.ServerValue.TIMESTAMP }).catch(e => console.warn("log", e));
   }
+  let current = "";
   function track(path, v) {
     const [root, id, sub, n] = path.split("/");
     if (root === "exams" && id) {
@@ -2161,7 +2157,8 @@ window.fullReport = (code, d, extra = []) => {
       if (sub === "approved") log("approve", v ? `Утвердил результат: ${v.score}/100` : "Отменил подтверждение", id);
     }
     if (root === "retakes" && sub === "until" && v) log("retake", `Установил КД до ${new Date(v).toLocaleString("ru-RU")}`, id);
-    if (root === "perms") log("staff", `Изменил «${RIGHT_NAMES[sub] || sub}»: ${v === true ? "вкл" : v === false || v === null ? "выкл" : v}`, null, id);
+    if (root === "attested" && !v && current) log("approve", "Отменил аттестацию");
+    if (root === "perms" && sub) log("staff", `Изменил «${RIGHT_NAMES[sub] || sub}»: ${v === true ? "вкл" : v === false || v === null ? "выкл" : v}`, null, id);
     if (root === "ranks") log("staff", v ? `Назначил звание «${v}»` : "Снял звание", null, id);
     if (root === "staff" && v && id !== auth.currentUser?.uid) log("staff", `Изменил ник на «${v.nick}»`, null, id);
     if (root === "instructors") log("staff", v ? "Добавил инструктора" : "Убрал из инструкторов", null, id);
@@ -2172,7 +2169,10 @@ window.fullReport = (code, d, extra = []) => {
   ["set", "update", "remove"].forEach(name => proto[name] = function (...args) {
     const path = decodeURIComponent(new URL(this.toString()).pathname).replace(/^\/|\/$/g, "");
     const result = orig[name].apply(this, args);
-    result.then(() => {
+    const [top, , part] = path.split("/");
+    let reason = "";
+    if (!["keys", "attempts", "logs"].includes(top) && part !== "request" && part !== "times" && part !== "live") { reason = window.reason || ""; window.reason = ""; }
+    const run = () => {
       if (name !== "update") return track(path, name === "set" ? args[0] : null);
       if (path) return;
       const data = args[0] || {};
@@ -2181,7 +2181,8 @@ window.fullReport = (code, d, extra = []) => {
         if (root === "trash") log("trash", v ? "Удалил тест в корзину" : "Восстановил тест из корзины", id);
         if (root === "exams" && sub === "retakeBy") log("retake", "Разрешил пересдачу", id);
       });
-    }, () => {});
+    };
+    result.then(() => { current = reason; try { run(); } finally { current = ""; } }, () => {});
     return result;
   });
   const download = window.downloadText;
@@ -2272,7 +2273,8 @@ window.fullReport = (code, d, extra = []) => {
     try {
       device = localStorage.getItem("deviceCode") || "";
       if (!device) {
-        device = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n % 10).join("");
+        const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        device = Array.from({ length: 10 }, () => abc[randomInt(abc.length)]).join("");
         localStorage.setItem("deviceCode", device);
       }
     } catch (e) { return; }
@@ -2282,7 +2284,7 @@ window.fullReport = (code, d, extra = []) => {
     db.ref("attested/" + device).on("value", s => {
       const v = s.val(), blocked = v && v.code !== examCode;
       stop.style.display = blocked ? "grid" : "none";
-      if (blocked) stop.textContent = `Вы уже аттестованы (${v.nick}). Повторное прохождение невозможно. Код устройства: ${device}`;
+      if (blocked) stop.textContent = `Вы уже аттестованы (${v.nick}). Повторное прохождение невозможно. Код устройства: ${v.nick}-${device}`;
     }, () => {});
     db.ref(`exams/${examCode}/status`).on("value", async s => {
       if (s.val() !== "started" || stop.style.display !== "none") return;
@@ -2299,7 +2301,11 @@ window.fullReport = (code, d, extra = []) => {
   page.id = "attestedPage"; page.className = "hidden";
   const back = document.createElement("button"), rows = document.createElement("div");
   back.textContent = "← Назад";
-  page.append(back, Object.assign(document.createElement("h2"), { textContent: "Аттестованные" }), rows);
+  const find = document.createElement("input");
+  find.type = "search"; find.placeholder = "Поиск по нику, коду устройства или инструктору";
+  const filter = () => [...rows.children].forEach(x => x.style.display = x.textContent.toLowerCase().includes(find.value.trim().toLowerCase()) ? "" : "none");
+  find.oninput = filter;
+  page.append(back, Object.assign(document.createElement("h2"), { textContent: "Аттестованные" }), find, rows);
   document.body.append(page);
   let query = null;
   back.onclick = () => { page.classList.add("hidden"); query?.off(); };
@@ -2314,10 +2320,13 @@ window.fullReport = (code, d, extra = []) => {
         name.textContent = v.nick;
         cancel.textContent = "Отменить аттестацию"; cancel.className = "cancelAtt"; cancel.style.marginLeft = "10px";
         cancel.onclick = async () => {
-          if (!confirm(`Отменить аттестацию ${v.nick}?`)) return;
+          const why = window.askReason(`Отменить аттестацию ${v.nick}?`);
+          if (!why) return;
           try {
             const exam = db.ref("exams/" + v.code);
             if ((await exam.child("approved").once("value")).exists()) await exam.child("approved").remove();
+            window.reason = window.reason || "";
+            if (!(await exam.child("approved").once("value")).exists() && window.reason) window.reason = `${why} (стажёр ${v.nick})`;
             await db.ref("attested/" + key).remove();
           } catch (e) { alert("Не удалось отменить: " + e.message); }
         };
@@ -2330,6 +2339,7 @@ window.fullReport = (code, d, extra = []) => {
             const full = await window.unlock(v.code, raw), close = document.createElement("button");
             close.textContent = "← К списку"; close.onclick = () => open.onclick();
             query?.off();
+            find.style.display = "none";
             rows.replaceChildren(close, window.fullReport(v.code, full));
             page.scrollTop = 0;
           } catch (e) { alert("Не удалось открыть тест: " + e.message); }
@@ -2337,11 +2347,12 @@ window.fullReport = (code, d, extra = []) => {
         name.style.cssText = "display:block;margin-bottom:6px";
         cancel.style.marginLeft = "0";
         item.append(name, test, " ", cancel);
-        [`Оценка: ${v.score}/100`, `Аттестовал: ${v.by}`, `Код устройства: ${v.device || "нет"}`, new Date(v.at).toLocaleString("ru-RU")]
+        [`Оценка: ${v.score}/100`, `Аттестовал: ${v.by}`, `Код устройства: ${v.device ? v.nick + "-" + v.device : "нет"}`, new Date(v.at).toLocaleString("ru-RU")]
           .forEach(t => item.append(Object.assign(document.createElement("div"), { textContent: t })));
         return item;
       }));
-      if (!rows.children.length) rows.textContent = "Пока никого нет.";
+      find.style.display = "";
+      if (!rows.children.length) rows.textContent = "Пока никого нет."; else filter();
     }, () => rows.textContent = "Нет доступа. Обновите Rules в Firebase.");
   };
 })();
@@ -2382,5 +2393,15 @@ input[placeholder^="Поиск"]{width:100%;box-sizing:border-box;border:1px sol
 .bulk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .bulk button{margin:0!important}
 </style>
+<script>
+window.askReason = question => {
+  const text = prompt(question + "\nНапишите причину:");
+  if (text === null) return "";
+  const reason = text.trim().slice(0, 200);
+  if (!reason) { alert("Без причины действие не выполняется."); return ""; }
+  window.reason = reason;
+  return reason;
+};
+</script>
 </body>
 </html>
