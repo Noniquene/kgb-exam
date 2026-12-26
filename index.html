@@ -449,6 +449,44 @@ async function makeExamSessionToken(code, passwordHash) {
   const digest = await crypto.subtle.digest("SHA-256", data);
   return bytesToHex(new Uint8Array(digest));
 }
+/* --- Вопросы шифруются паролем стажёра --- */
+const toB64 = buf => { let s = ""; new Uint8Array(buf).forEach(c => s += String.fromCharCode(c)); return btoa(s); };
+const fromB64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+const aesKey = raw => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+async function seal(raw, value) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(raw), new TextEncoder().encode(JSON.stringify(value)));
+  return { iv: toB64(iv), data: toB64(data) };
+}
+async function unseal(raw, box) {
+  const data = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(box.iv) }, await aesKey(raw), fromB64(box.data));
+  return JSON.parse(new TextDecoder().decode(data));
+}
+async function passwordKey(password, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 310000 }, base, 256));
+}
+const hideQuestions = list => list.map(q => ({ d: q.d, max: q.max, ...(q.options ? { options: [""] } : {}) }));
+async function lockExam(code, payload, password) {
+  const raw = crypto.getRandomValues(new Uint8Array(32)), salt = crypto.getRandomValues(new Uint8Array(16));
+  await db.ref("qk/" + code).set(toB64(raw));
+  payload.enc = { salt: toB64(salt), key: await seal(await passwordKey(password, salt), toB64(raw)), q: await seal(raw, payload.questions) };
+  payload.questions = hideQuestions(payload.questions);
+}
+const examKeys = {};
+async function rememberExamKey(code, password) {
+  const enc = (await db.ref(`exams/${code}/enc`).once("value")).val();
+  if (!enc) return;
+  examKeys[code] = await unseal(await passwordKey(password, fromB64(enc.salt)), enc.key);
+  try { localStorage.setItem("qk:" + code, examKeys[code]); } catch (e) {}
+}
+async function openQuestions(code, data, key) {
+  if (!data.enc) return data.questions;
+  let k = key || examKeys[code];
+  if (!k) try { k = localStorage.getItem("qk:" + code); } catch (e) {}
+  return unseal(fromB64(k), data.enc.q);
+}
+
 async function saveExamSession(code, passwordHash) {
   try {
     localStorage.setItem(examSessionKey(code), await makeExamSessionToken(code, passwordHash));
@@ -652,6 +690,7 @@ $("createExamBtn").addEventListener("click", async () => {
       answers: [],
       creator: await window.getCreator()
     };
+    await lockExam(code, payload, examPassword);
     await db.ref("exams/" + code).set(payload);
     currentCode = code;
     $("obsCode").textContent = "#" + code;
@@ -794,9 +833,14 @@ const requestedExamCode = new URLSearchParams(window.location.search).get("exam"
 const invalidExamCode = !!requestedExamCode && !isValidExamCode(requestedExamCode);
 const examCode = invalidExamCode ? "" : requestedExamCode;
 
-function showCandidateQuiz(data) {
+async function showCandidateQuiz(data) {
+  let list = data.questions;
+  if (data.enc) {
+    try { list = await openQuestions(data.code, data); }
+    catch (e) { showOnly("candidatePassword"); return; }
+  }
   candMeta = { candidate: data.candidate || "" };
-  candQuestions = Array.isArray(data.questions) && data.questions.length ? data.questions : buildQuestionSet();
+  candQuestions = Array.isArray(list) && list.length ? list : buildQuestionSet();
   candIdx = data.currentIndex || 0;
   candAnswers = Array.isArray(data.answers) ? data.answers : [];
   $("candNameTag").textContent = candMeta.candidate || "Стажёр";
@@ -845,7 +889,8 @@ $("verifyCandidatePasswordBtn").addEventListener("click", async () => {
       return;
     }
 
-    const upgradedPasswordHash = pendingCandidatePasswordHash;
+    await rememberExamKey(currentCode, password).catch(() => {});
+  const upgradedPasswordHash = pendingCandidatePasswordHash;
 
       await saveExamSession(currentCode, upgradedPasswordHash);
 
@@ -1574,6 +1619,7 @@ if (!examCode && !invalidExamCode) {
       if (!(await saved.once("value")).exists()) await saved.set(snapshot);
       const newQuestions = buildQuestionSet();
       const published = await window.publish(code, newQuestions);
+    const locked = exam.enc ? await seal(fromB64((await ref("qk/" + code).once("value")).val()), published) : null;
       const attempt = (exam.attempt || 1) + 1;
       // Обновляем СУЩЕСТВУЮЩУЮ аттестацию — без нового кода и без дубликата в архиве
       await db.ref().update({
@@ -1582,7 +1628,8 @@ if (!examCode && !invalidExamCode) {
         ["exams/" + code + "/used"]: false,
         ["exams/" + code + "/currentIndex"]: 0,
         ["exams/" + code + "/score"]: 0,
-        ["exams/" + code + "/questions"]: published,
+        ["exams/" + code + "/questions"]: locked ? hideQuestions(published) : published,
+      ...(locked ? { ["exams/" + code + "/enc/q"]: locked } : {}),
         ["exams/" + code + "/answers"]: null,
         ["exams/" + code + "/report"]: null,
         ["exams/" + code + "/finishedAt"]: null,
@@ -1648,6 +1695,7 @@ if (!examCode && !invalidExamCode) {
       if (!sessionOk) {
         if (!pass.value.trim()) return alert("Введите пароль аттестации.");
         if (!await verifyExamPassword(pass.value.trim(), hash)) return alert("Неверный пароль.");
+      await rememberExamKey(examCode, pass.value.trim()).catch(() => {});
         await saveExamSession(examCode, hash);
       }
       await ref(`retakes/${examCode}/request`).set(Date.now());
@@ -1761,9 +1809,11 @@ buildQuestionSet = () => {
   const chosen = sources.flatMap(src => pick(same.filter(x => x.t.startsWith(src.tag)), src[d] || 0));
   chosen.push(...pick(same.filter(x => !chosen.includes(x)), Math.max(0, level.count - chosen.length)));
   const open = Math.min(level.open, chosen.length), unit = level.points / (chosen.length + open || 1);
-  return shuffle(chosen).map((x, i) => {
+  // такие вопросы нельзя задавать без вариантов ответа
+  const closedOnly = x => /^(да|нет)[,:]|^запрещено/i.test(x.a) || /из этого|из перечисленного/i.test(x.q) || x.a.length > 80;
+  return shuffle(chosen).sort((a, b) => closedOnly(a) - closedOnly(b)).map((x, i) => {
     const q = { d, t: x.t, q: x.q, a: x.a, e: x.e || "", key: x.key || null, max: Math.round(unit * (i < open ? 2 : 1) * 100) / 100 };
-    if (i >= open) q.options = shuffle([x.a, ...pick(x.wrong?.length >= 2 ? x.wrong : closest(x, [...new Set(x.pool || ustavPool)].filter(v => v !== x.a)), 3)]);
+    if (i >= open) q.options = shuffle([x.a, ...pick(x.wrong?.length >= 3 ? x.wrong : closest(x, [...new Set(x.pool || ustavPool)].filter(v => v !== x.a)), 3)]);
     return q;
   });
 }));
@@ -1878,7 +1928,10 @@ window.unlock = async (code, d) => {
   let keys;
   try { keys = (await db.ref("keys/" + code).once("value")).val(); }
   catch (e) {
-    if (/permission.denied/i.test(String(e.code || e.message))) d.noKeys = true;
+    if (/permission.denied/i.test(String(e.code || e.message))) {
+      d.noKeys = true;
+      if (d.enc) try { d.questions = await openQuestions(code, d, (await db.ref("qk/" + code).once("value")).val()); } catch (_) {}
+    }
     else showFirebaseError(e, "загрузка ответов");
     return d;
   }
@@ -2060,7 +2113,7 @@ window.optionsList = (q, chosen) => {
   (q.options || []).forEach((v, n) => {
     const line = document.createElement("div"), right = see && v === q.a, mine = v === chosen;
     line.className = "opt" + (right ? " right" : "");
-    line.textContent = `${"ABCDEFGH"[n]}. ${v}${right ? " ✓ правильный" : ""}${mine ? " ← ответ стажёра" : ""}`;
+    line.textContent = `${"ABCDEFGHI"[n]}. ${v}${right ? " ✓ правильный" : ""}${mine ? " ← ответ стажёра" : ""}`;
     if (chosen !== undefined && see && (right || mine)) line.style.cssText = `background:hsl(${right ? 120 : 0} 70% 45% / .3);font-weight:700`;
     list.append(line);
   });
@@ -2137,7 +2190,7 @@ window.fullReport = (code, d, extra = []) => {
   const TYPES = { create: "Создание аттестации", grade: "Баллы и отметки", approve: "Утверждение", retake: "КД и пересдача", trash: "Удаление и восстановление", staff: "Сотрудники и доступы", bank: "Банк вопросов", report: "Скачивание отчётов", login: "Вход и выход" };
   const val = async p => { try { return (await db.ref(p).once("value")).val(); } catch (e) { return null; } };
   async function log(type, text, code, target) {
-    if (current) text += ` · Причина: ${current}`;
+    const reason = current || null;
     const u = auth.currentUser;
     if (!u || u.isAnonymous) return;
     const head = u.uid === HEAD;
@@ -2146,7 +2199,7 @@ window.fullReport = (code, d, extra = []) => {
     if (code) { const c = await val(`exams/${code}/candidate`) || await val(`trash/${code}/candidate`); if (c) text += ` · стажёр ${c}`; }
     if (target) text += ` · сотрудник ${await val(`staff/${target}/nick`) || "без ника"} (UID ${target})`;
     const r = db.ref("logs").push();
-    await orig.set.call(r, { uid: u.uid, nick, rank, type, text, code: code || null, at: firebase.database.ServerValue.TIMESTAMP }).catch(e => console.warn("log", e));
+    await orig.set.call(r, { uid: u.uid, nick, rank, type, text, reason, code: code || null, at: firebase.database.ServerValue.TIMESTAMP }).catch(e => console.warn("log", e));
   }
   let current = "";
   function track(path, v) {
@@ -2210,7 +2263,7 @@ window.fullReport = (code, d, extra = []) => {
     const list = all.filter(x => (!who_.value || x.uid === who_.value) && (!what.value || x.type === what.value));
     rows.replaceChildren(...list.map(x => {
       const d = document.createElement("div");
-      [`${x.nick} · ${x.rank}`, x.text, `${new Date(x.at).toLocaleString("ru-RU")}${x.code ? " · тест #" + x.code.slice(0, 6) : ""}`, "UID: " + x.uid]
+      [`${x.nick} · ${x.rank}`, x.text, ...(x.reason ? ["Причина: " + x.reason] : []), `${new Date(x.at).toLocaleString("ru-RU")}${x.code ? " · тест #" + x.code.slice(0, 6) : ""}`, "UID: " + x.uid]
         .forEach((t, i) => d.append(Object.assign(document.createElement(i ? "span" : "b"), { textContent: t }), document.createElement("br")));
       return d;
     }));
