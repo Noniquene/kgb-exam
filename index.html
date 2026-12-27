@@ -1243,9 +1243,9 @@ if (examCode) {
   // держим копию экзамена, чтобы транзакция видела его данные при строгих Rules
   if (dbOk) db.ref("exams/" + examCode).on("value", () => {}, error => showFirebaseError(error, "проверка доступа к экзамену"));
   // отметки времени: начало каждого вопроса и конец экзамена
-  const stamp = n => { if (dbOk) db.ref(`exams/${currentCode}/times/${n}`).set(firebase.database.ServerValue.TIMESTAMP).catch(error => showFirebaseError(error, "сохранение отметки времени")); };
+  const stamp = n => { if (dbOk) db.ref(`exams/${currentCode}/times/${n}`).set(firebase.database.ServerValue.TIMESTAMP).catch(error => { if (!/permission.denied/i.test(String(error.code || error.message))) showFirebaseError(error, "сохранение отметки времени"); }); };
   new MutationObserver(() => stamp(candIdx)).observe($("candCounter"), { childList: true });
-  new MutationObserver(() => { if (candFinished) stamp(candQuestions.length); }).observe($("candidateDone"), { attributes: true });
+  new MutationObserver(() => { if (candFinished && candQuestions.length) stamp(candQuestions.length); }).observe($("candidateDone"), { attributes: true });
   let leaves = 0, timer = null, hooked = false;
   const active = () => dbOk && !candFinished && candQuestions.length;
   const send = v => {
@@ -1558,7 +1558,11 @@ if (!examCode && !invalidExamCode) {
   done.append(result);
   if (dbOk) ref(`exams/${examCode}/approved`).on("value", s => {
     const a = s.val();
-    if (a && candFinished) { result.textContent = `Ваш результат: ${a.score} / 100`; done.querySelector(".grade")?.remove(); result.after(gradeBadge(a.score)); }
+    done.querySelector(".grade")?.remove();
+  result.textContent = a ? `Ваша оценка: ${a.score} / 100` : "Оценка появится здесь после проверки инструктором";
+  const note = done.querySelector("p");
+  if (note) note.textContent = a ? "Результат утверждён инструктором." : "Ожидайте решения проверяющего.";
+  if (a) result.after(gradeBadge(a.score));
   }, error => showFirebaseError(error, "результат экзамена"));
 }
 })();
@@ -1813,7 +1817,7 @@ buildQuestionSet = () => {
   const closedOnly = x => /^(да|нет)[,:]|^запрещено/i.test(x.a) || /из этого|из перечисленного/i.test(x.q) || x.a.length > 80;
   return shuffle(chosen).sort((a, b) => closedOnly(a) - closedOnly(b)).map((x, i) => {
     const q = { d, t: x.t, q: x.q, a: x.a, e: x.e || "", key: x.key || null, max: Math.round(unit * (i < open ? 2 : 1) * 100) / 100 };
-    if (i >= open) q.options = shuffle([x.a, ...pick(x.wrong?.length >= 3 ? x.wrong : closest(x, [...new Set(x.pool || ustavPool)].filter(v => v !== x.a)), 3)]);
+    if (i >= open) q.options = shuffle([x.a, ...pick(x.wrong?.length >= 2 ? x.wrong : closest(x, [...new Set(x.pool || ustavPool)].filter(v => v !== x.a)), 8)]);
     return q;
   });
 }));
@@ -1892,7 +1896,7 @@ async function load() {
         }));
       {
         const wipe = button("Удалить окончательно", () => {
-          if (window.askReason(`Удалить «${d.candidate}» окончательно? Вернуть будет нельзя.`)) db.ref("trash/" + code).remove().then(load).catch(fail("удаление"));
+          if (window.askReason(`Удалить «${d.candidate}» окончательно? Вернуть будет нельзя.`)) { const why = window.reason; db.ref().update(Object.fromEntries(["keys", "attempts", "retakes", "qk"].map(r => [`${r}/${code}`, null]))).catch(() => {}).then(() => { window.reason = why; return db.ref("trash/" + code).remove(); }).then(load).catch(fail("удаление")); }
         });
         wipe.classList.add("wipe");
         actions.append(wipe);
@@ -1982,14 +1986,17 @@ firebase.auth().onAuthStateChanged(u => {
   downloadRight = db.ref(`perms/${u.uid}/download`);
   downloadRight.on("value", s => down.classList.toggle("hidden", s.val() !== true), () => {});
 });
+const loadBank = async () => { try { const list = (await db.ref("bank").once("value")).val(); if (list) useBank(list); } catch (e) {} };
+let bankRights = null;
+firebase.auth().onAuthStateChanged(u => {
+  bankRights?.off(); bankRights = null;
+  up.classList.add("hidden");
+  if (!u || u.isAnonymous) return;
+  if (u.uid === INSTRUCTOR_UID) return up.classList.remove("hidden");
+  bankRights = db.ref(`perms/${u.uid}`);
+  bankRights.on("value", s => { up.classList.toggle("hidden", s.val()?.upload !== true); if (!bank.length) loadBank(); }, () => {});
+});
 firebase.auth().onAuthStateChanged(async user => {
-  try {
-    const claims = user ? await getAccountClaims(user) : {};
-    up.classList.toggle("hidden", claims.instructor !== true && claims.head !== true);
-  } catch (e) {
-    up.classList.add("hidden");
-    showFirebaseError(e, "проверка прав инструктора");
-  }
   if (!user) return;
   try {
     const list = (await db.ref("bank").once("value")).val();
@@ -2245,11 +2252,60 @@ window.fullReport = (code, d, extra = []) => {
   auth.signOut = async () => { await log("login", "Вышел"); try { sessionStorage.removeItem("logged"); } catch (e) {} return out(); };
 
   const open = document.createElement("button"), page = document.createElement("section");
-  open.id = "logsBtn"; open.type = "button"; open.textContent = "Логи"; open.className = "hidden";
+  open.id = "logsBtn"; open.type = "button"; open.textContent = "Сервер"; open.className = "hidden";
   page.id = "logsPage"; page.className = "hidden";
   const back = document.createElement("button"), who_ = document.createElement("select"), what = document.createElement("select"), rows = document.createElement("div");
   back.textContent = "← Назад";
-  page.append(back, Object.assign(document.createElement("h2"), { textContent: "Логи" }), who_, what, rows);
+  const tabs = document.createElement("div"), logsTab = document.createElement("button"), dataTab = document.createElement("button");
+  const logsBox = document.createElement("div"), dataBox = document.createElement("div"), age = document.createElement("select"), list = document.createElement("div");
+  tabs.className = "tabs"; logsTab.textContent = "Логи"; dataTab.textContent = "Данные";
+  tabs.append(logsTab, dataTab); logsBox.append(who_, what, rows); dataBox.append(age, list);
+  page.append(back, Object.assign(document.createElement("h2"), { textContent: "Сервер" }), tabs, logsBox, dataBox);
+  [["Удалять всё", 0], ["Только старше 1 дня", 1], ["Только старше 7 дней", 7], ["Только старше 30 дней", 30]].forEach(([t, v]) => age.add(new Option(t, v)));
+  const show = data => {
+    logsBox.hidden = data; dataBox.hidden = !data;
+    logsTab.classList.toggle("on", !data); dataTab.classList.toggle("on", data);
+    if (data) loadData();
+  };
+  logsTab.onclick = () => show(false); dataTab.onclick = () => show(true); age.onchange = () => loadData();
+  async function loadData() {
+    list.textContent = "Загрузка…";
+    try {
+      const get = async path => (await db.ref(path).once("value")).val() || {};
+      const [logs, exams, trash, att, bank] = await Promise.all(["logs", "exams", "trash", "attested", "bank"].map(get));
+      const keep = new Set(Object.values(att).map(v => v.code));
+      const old = at => !+age.value || (at || 0) < Date.now() - age.value * 864e5;
+      const size = v => `${Object.keys(v).length ? Math.ceil(new Blob([JSON.stringify(v)]).size / 1024) : 0} КБ`;
+      const paths = (roots, ids) => Object.fromEntries(ids.flatMap(id => roots.map(r => [`${r}/${id}`, null])));
+      const groups = [
+        ["Логи", logs, Object.keys(logs).filter(k => old(logs[k].at)), ["logs"]],
+        ["Тесты в архиве", exams, Object.keys(exams).filter(k => !keep.has(k) && exams[k].status !== "started" && old(exams[k].createdAt)), ["exams", "keys", "attempts", "retakes", "qk"]],
+        ["Корзина", trash, Object.keys(trash).filter(k => old(trash[k].deletedAt)), ["trash", "keys", "attempts", "retakes", "qk"]],
+        ["Аттестованные", att], ["Банк вопросов", bank]
+      ];
+      list.replaceChildren(...groups.map(([title, data, ids, roots]) => {
+        const card = document.createElement("div");
+        card.className = "task";
+        card.append(Object.assign(document.createElement("b"), { textContent: title }),
+          Object.assign(document.createElement("div"), { textContent: `${title === "Банк вопросов" ? "" : Object.keys(data).length + " шт. · "}${size(data)}` }));
+        if (!ids) return card;
+        const clear = document.createElement("button");
+        clear.className = "wipeData"; clear.textContent = `Удалить (${ids.length})`; clear.disabled = !ids.length;
+        clear.onclick = async () => {
+          const reason = window.askReason(`Удалить «${title}»: ${ids.length} шт.? Вернуть будет нельзя.`);
+          window.reason = "";
+          if (!reason) return;
+          try {
+            await orig.update.call(db.ref(), paths(roots, ids));
+            await log("trash", `Очистил данные «${title}»: ${ids.length} шт. · Причина: ${reason}`);
+            loadData();
+          } catch (e) { alert("Не удалось удалить. Опубликуйте новые Rules. " + e.message); }
+        };
+        card.append(clear);
+        return card;
+      }));
+    } catch (e) { list.textContent = "Нет доступа к данным: " + e.message; }
+  }
   document.body.append(page);
   const staffPage = [...document.querySelectorAll("main section")].find(x => x.querySelector("h2")?.textContent === "Сотрудники");
   staffPage.prepend(open);
@@ -2274,6 +2330,7 @@ window.fullReport = (code, d, extra = []) => {
   back.onclick = close;
   open.onclick = () => {
     page.classList.remove("hidden"); rows.textContent = "Загрузка…";
+    dataTab.hidden = auth.currentUser?.uid !== HEAD; show(false);
     people?.off();
     people = db.ref("staff");
     people.on("value", s => { staff = s.val() || {}; draw(); }, () => {});
@@ -2456,6 +2513,39 @@ window.askReason = question => {
   window.reason = reason;
   return reason;
 };
+</script>
+<style>
+.tabs{display:grid;grid-auto-flow:column;gap:8px;margin:8px 0 12px}
+#logsPage .tabs button.on{background:#233a58!important;color:#fff!important}
+#logsPage [hidden]{display:none!important}
+main select,#logsPage select{border:1px solid var(--line-strong);border-radius:11px;padding:10px 12px;background:#fff;font:inherit;min-height:44px}
+.split{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-content:start}
+.split>*{grid-column:1;justify-self:start;max-width:100%}
+.split>.view{grid-column:1/-1;justify-self:stretch}
+.split>.del,.split>.wipe,.split>.cancelAtt,.split>.wipeData{grid-column:2;justify-self:end;align-self:center;max-width:132px;margin:0!important}
+</style>
+<script>
+(() => {
+  const SEL = "button.del,button.wipe,button.cancelAtt,button.wipeData";
+  const place = () => document.querySelectorAll(SEL).forEach(b => {
+    const card = b.closest(".task") || b.closest("#attestedPage>div>div");
+    if (!card || (b.parentElement === card && card.classList.contains("split"))) return;
+    card.append(b);
+    card.classList.add("split");
+    b.style.gridRow = `1 / span ${Math.max(1, card.children.length - 1)}`;
+  });
+  new MutationObserver(place).observe(document.body, { childList: true, subtree: true });
+
+  if (!navigator.locks) return;
+  navigator.locks.request(examCode ? "kgb-test" : "kgb-panel", { ifAvailable: true }, lock => {
+    if (lock) return new Promise(() => {});
+    if (dbOk) firebase.database().goOffline();
+    const stop = document.createElement("div");
+    stop.style.cssText = "position:fixed;inset:0;z-index:999;background:#fbf5e8;color:#2b220c;display:grid;place-content:center;text-align:center;padding:24px;font-size:20px";
+    stop.textContent = `${examCode ? "Тест" : "Портал"} уже открыт в другой вкладке. Вернитесь в неё или закройте её и обновите эту страницу.`;
+    document.body.append(stop);
+  });
+})();
 </script>
 </body>
 </html>
