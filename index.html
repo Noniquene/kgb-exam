@@ -2518,7 +2518,10 @@ window.fullReport = (code, d, extra = []) => {
   }
   $("examinerSetup").parentElement.append(page);
   const staffPage = [...document.querySelectorAll("main section")].find(x => x.querySelector("h2")?.textContent === "Сотрудники");
-  staffPage.prepend(open);
+  if (staffPage) {
+    staffPage.style.position = "relative";
+    staffPage.prepend(open);
+  }
   what.add(new Option("Все действия", ""));
   Object.entries(TYPES).forEach(([k, t]) => what.add(new Option(t, k)));
   let all = [], query = null, people = null, staff = {};
@@ -2890,8 +2893,7 @@ body.no-penalty .penalty,#observerPanel.locked .penalty input,#observerPanel.loc
 
 /* Скрываем служебные кнопки с главной панели инструктора. */
 #menuStaff,
-#menuTrash,
-#logsBtn {
+#menuTrash {
   display: none !important;
 }
 
