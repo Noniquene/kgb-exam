@@ -2851,7 +2851,7 @@ main select,#logsPage select{border:1px solid var(--line-strong);border-radius:1
   firebase.auth().onAuthStateChanged(u => {
     ref_?.off(); ref_ = null;
     if (!u || u.isAnonymous) return [staff, trash, dl].forEach(b => b.classList.add("hidden"));
-    if (u.uid === HEAD) { [staff, trash].forEach(b => b.classList.remove("hidden")); return; }
+    if (u.uid === HEAD) { [staff, trash].forEach(b => b.classList.remove("hidden")); if (server) server.classList.remove("hidden"); return; }
     ref_ = db.ref(`perms/${u.uid}`);
     ref_.on("value", s => {
       const r = s.val() || {};
@@ -2893,6 +2893,15 @@ body.no-penalty .penalty,#observerPanel.locked .penalty input,#observerPanel.loc
 #menuTrash,
 #logsBtn {
   display: none !important;
+}
+
+/* Кнопка «Сервер» находится в верхней строке страницы «Сотрудники». */
+#logsBtn {
+  position: absolute !important;
+  top: 30px !important;
+  right: 22px !important;
+  z-index: 2;
+  margin: 0 !important;
 }
 </style>
 </body>
