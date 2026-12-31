@@ -2887,6 +2887,13 @@ body.no-penalty .penalty,#observerPanel.locked .penalty input,#observerPanel.loc
 .penalty{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .penalty>div{flex:1 1 100%;font-size:14px}
 .penalty input{width:110px;padding:10px;border:1px solid var(--line-strong);border-radius:11px}
+
+/* Скрываем служебные кнопки с главной панели инструктора. */
+#menuStaff,
+#menuTrash,
+#logsBtn {
+  display: none !important;
+}
 </style>
 </body>
 </html>
