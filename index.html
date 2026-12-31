@@ -2450,15 +2450,18 @@ window.fullReport = (code, d, extra = []) => {
     const total = got.reduce((a, v) => a + bytes(v), 0);
     meter.max = 1073741824; meter.value = total;
     const backup = el("button", "⬇ Копия базы"), refresh = el("button", "↻ Обновить");
-    backup.onclick = () => { downloadText(`backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(DATA, null, 1)); log("data", "Скачал копию базы"); };
+    backup.onclick = () => { download(`backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(Object.fromEntries(names.map(n => [n, DATA[n]])), null, 1)); log("data", "Скачал копию базы"); };
     refresh.onclick = () => loadData();
     summary.append(el("b", `Занято ${kb(total)} из 1 ГБ`), meter, backup, refresh);
+    DATA.actions = DATA.logs && Object.fromEntries(Object.entries(DATA.logs).filter(([, x]) => !JOURNAL.includes(x.type)));
+    DATA.journal = DATA.logs && Object.fromEntries(Object.entries(DATA.logs).filter(([, x]) => JOURNAL.includes(x.type)));
     const groups = [
-      ["📜 Записи логов", "logs", "at", ["logs"], can("data"), v => `${v.nick}: ${v.text}`],
+      ["📜 Записи логов", "actions", "at", ["logs"], can("data"), v => `${v.nick}: ${v.text}`],
       ["🗄 Тесты в архиве", "exams", "createdAt", ["exams", "keys", "attempts", "retakes", "qk"], head || (can("data") && can("delete") && can("purge")), v => `${v.candidate}${v.status === "started" ? " · проходит сейчас" : ""}`, (k, v) => !keep.has(k) && v.status !== "started"],
       ["🗑 Корзина", "trash", "deletedAt", ["trash", "keys", "attempts", "retakes", "qk"], can("purge"), v => v.candidate],
-      ["🎓 Аттестованные", "attested", "at", null, false, v => `${v.nick} · ${v.score}/100`],
-      ["👥 Сотрудники", "staff", null, null, false, v => v.nick]
+      ["🎓 Аттестованные", "attested", "at", ["attested"], head || (can("data") && can("unapprove")), v => `${v.nick} · ${v.score}/100`],
+      ["👥 Сотрудники", "staff", null, ["instructors", "perms", "ranks", "staff"], head || (can("data") && can("removeStaff")), v => v.nick, k => k !== HEAD && k !== uid],
+      ["📒 Журнал «Данные»", "journal", "at", ["logs"], can("data"), v => `${v.nick}: ${v.text}${v.reason ? " · " + v.reason : ""}`]
     ];
     const cards = groups.map(([title, key, at, roots, allowed, label, filter]) => {
       const data = DATA[key], card = el("details", undefined, "task dgroup");
@@ -2483,7 +2486,7 @@ window.fullReport = (code, d, extra = []) => {
       let shown = 0;
       const more = el("button", "Показать ещё");
       const addRows = () => {
-        ids.slice(shown, shown + 30).forEach(id => {
+        ids.slice(shown).forEach(id => {
           const v = data[id], row = el("div", undefined, "drow"), info = el("label"), text = el("span");
           const may = roots && allowed && (!filter || filter(id, v));
           text.append(el("b", label(v)), el("small", at ? when(v[at]) : id));
@@ -2495,26 +2498,22 @@ window.fullReport = (code, d, extra = []) => {
           if (may) { const x = el("button", "✕", "dx"); x.title = "Удалить"; x.onclick = () => erase([id]); row.append(x); }
           rows_.append(row);
         });
-        shown += 30; more.hidden = shown >= ids.length;
+        shown = ids.length; more.hidden = shown >= ids.length;
       };
       more.onclick = addRows;
       if (roots && allowed) {
         const bar = el("div", undefined, "dbar"), all_ = el("button", "Выбрать все"), old_ = el("button", "Старше 7 дней"), del = el("button", "Удалить выбранные");
-        all_.onclick = () => { const on = boxes.some(c => !c.checked); boxes.forEach(c => c.checked = on); };
-        old_.onclick = () => boxes.forEach(c => c.checked = +c.dataset.at < Date.now() - 7 * 864e5);
+        const showAll = () => { while (shown < ids.length) addRows(); };
+        all_.onclick = () => { showAll(); const on = boxes.some(c => !c.checked); boxes.forEach(c => c.checked = on); };
+        old_.onclick = () => { showAll(); boxes.forEach(c => c.checked = +c.dataset.at < Date.now() - 7 * 864e5); };
         del.onclick = () => erase(boxes.filter(c => c.checked).map(c => c.value));
-        bar.append(all_, old_, del); card.append(bar);
+        bar.append(...(at ? [all_, old_, del] : [all_, del])); card.append(bar);
       }
       addRows();
       card.append(rows_, more);
       return card;
     });
-    const journalBox = el("div", undefined, "task");
-    const events = Object.values(DATA.logs || {}).filter(x => JOURNAL.includes(x.type)).sort((a, b) => b.at - a.at).slice(0, 40);
-    journalBox.append(el("b", "Журнал раздела «Данные»: кто что трогал"));
-    events.forEach(x => { const row = el("div", undefined, "drow"), t = el("span"); t.append(el("b", `${x.nick} · ${when(x.at)}`), el("small", x.text + (x.reason ? ` · ${x.reason}` : ""))); row.append(t); journalBox.append(row); });
-    if (!events.length) journalBox.append(el("small", "Пока пусто."));
-    list.replaceChildren(summary, ...cards, journalBox);
+    list.replaceChildren(summary, ...cards);
   }
   $("examinerSetup").parentElement.append(page);
   const staffPage = [...document.querySelectorAll("main section")].find(x => x.querySelector("h2")?.textContent === "Сотрудники");
@@ -2531,29 +2530,54 @@ window.fullReport = (code, d, extra = []) => {
     who_.value = chosen;
     const list = all.filter(x => JOURNAL.includes(x.type) === journal && (!who_.value || x.uid === who_.value) && (!what.value || x.type === what.value));
     rows.replaceChildren(...list.map(x => {
-      const d = document.createElement("div");
+      const d = document.createElement("div"), info = document.createElement("label"), text = document.createElement("span");
       [`${x.nick} · ${x.rank}`, x.text, ...(x.reason ? ["Причина: " + x.reason] : []), `${new Date(x.at).toLocaleString("ru-RU")}${x.code ? " · тест #" + x.code.slice(0, 6) : ""}`, "UID: " + x.uid]
-        .forEach((t, i) => d.append(Object.assign(document.createElement(i ? "span" : "b"), { textContent: t }), document.createElement("br")));
+        .forEach((t, i) => text.append(Object.assign(document.createElement(i ? "span" : "b"), { textContent: t }), document.createElement("br")));
+      if (canErase) {
+        const c = document.createElement("input"), del = document.createElement("button");
+        c.type = "checkbox"; c.checked = picked.has(x.id); c.onchange = () => c.checked ? picked.add(x.id) : picked.delete(x.id);
+        del.type = "button"; del.className = "dx"; del.textContent = "✕"; del.title = "Удалить"; del.onclick = () => eraseLogs([x.id]);
+        info.append(c, text); d.append(info, del);
+      } else { info.append(text); d.append(info); }
       return d;
     }));
+    bar.hidden = !canErase || !list.length;
+    shownIds = list.map(x => x.id);
     if (!list.length) rows.textContent = "Записей нет.";
   }
-  who_.onchange = what.onchange = draw;
+  who_.onchange = what.onchange = () => { picked.clear(); draw(); };
+  let canErase = false, shownIds = [];
+  const picked = new Set(), bar = document.createElement("div"), pickAll = document.createElement("button"), drop = document.createElement("button");
+  bar.className = "dbar"; bar.hidden = true; pickAll.textContent = "Выбрать все"; drop.textContent = "Удалить выбранные";
+  bar.append(pickAll, drop); logsBox.insertBefore(bar, rows);
+  pickAll.onclick = () => { const on = shownIds.some(id => !picked.has(id)); shownIds.forEach(id => on ? picked.add(id) : picked.delete(id)); draw(); };
+  drop.onclick = () => eraseLogs([...picked]);
+  async function eraseLogs(ids) {
+    if (!ids.length) return;
+    const reason = window.askReason(`Удалить записи: ${ids.length} шт.? Вернуть будет нельзя.`);
+    window.reason = "";
+    if (!reason) return;
+    try {
+      await orig.update.call(db.ref(), Object.fromEntries(ids.map(id => [`logs/${id}`, null])));
+      picked.clear();
+      await log("data", `Удалил записи действий: ${ids.length} шт. · Причина: ${reason}`);
+    } catch (e) { alert("Не удалось удалить. " + e.message); }
+  }
   let from = [];
   const close = () => { if (!page.classList.contains("hidden")) from.forEach(s => s.classList.remove("hidden")); page.classList.add("hidden"); query?.off(); query = null; people?.off(); people = null; };
   back.onclick = close;
   open.onclick = () => {
     from = [...document.querySelectorAll("main section:not(.hidden)")].filter(s => s !== page); from.forEach(s => s.classList.add("hidden")); page.classList.remove("hidden"); rows.textContent = "Загрузка…";
-    dataTab.hidden = auth.currentUser?.uid !== HEAD; logsTab.hidden = false;
+    dataTab.hidden = auth.currentUser?.uid !== HEAD; logsTab.hidden = false; picked.clear(); canErase = auth.currentUser?.uid === HEAD;
     const uid_ = auth.currentUser?.uid;
     if (uid_ !== HEAD) db.ref(`perms/${uid_}`).once("value").then(v => { const r = v.val() || {}; logsTab.hidden = r.logs !== true; if (r.logs !== true) show(true); }).catch(() => {});
     show(false);
-    if (auth.currentUser?.uid !== HEAD) db.ref(`perms/${auth.currentUser?.uid}/data`).once("value").then(v => dataTab.hidden = v.val() !== true).catch(() => {});
+    if (auth.currentUser?.uid !== HEAD) db.ref(`perms/${auth.currentUser?.uid}/data`).once("value").then(v => { dataTab.hidden = v.val() !== true; canErase = v.val() === true; draw(); }).catch(() => {});
     people?.off();
     people = db.ref("staff");
     people.on("value", s => { staff = s.val() || {}; draw(); }, () => {});
-    query = db.ref("logs").limitToLast(500);
-    query.on("value", s => { all = Object.values(s.val() || {}).reverse(); draw(); }, () => rows.textContent = "Нет доступа к логам. Проверьте Rules в Firebase.");
+    query = db.ref("logs");
+    query.on("value", s => { all = Object.entries(s.val() || {}).map(([id, x]) => ({ ...x, id })).reverse(); draw(); }, () => rows.textContent = "Нет доступа к логам. Проверьте Rules в Firebase.");
   };
 
   /* списки обновляются сами */
@@ -2678,7 +2702,7 @@ window.fullReport = (code, d, extra = []) => {
         name.style.cssText = "display:block;margin-bottom:6px";
         cancel.style.marginLeft = "0";
         item.append(name, ...(typeof gradeBadge === "function" ? [gradeBadge(v.score)] : []), test, cancel);
-        [`Балл: ${v.score}/100`, `Аттестовал: ${v.by}`, `Код устройства: ${v.device ? v.nick + "-" + v.device : "нет"}`, new Date(v.at).toLocaleString("ru-RU")]
+        [`Балл: ${v.score}/100`, `Аттестовал: ${v.by || "—"}`, `Код устройства: ${v.device ? v.nick + "-" + v.device : "нет"}`, new Date(v.at).toLocaleString("ru-RU")]
           .forEach(t => item.append(Object.assign(document.createElement("div"), { textContent: t })));
         return item;
       }));
@@ -2918,6 +2942,19 @@ body.no-penalty .penalty,#observerPanel.locked .penalty input,#observerPanel.loc
 #logsPage .lrows{border:0!important}
 #logsPage progress{width:100%;height:8px;accent-color:#233956;margin:8px 0}
 .senior-only input{border-color:var(--line-strong)!important}
+#logsPage .lrows{border:0!important}
+#logsPage .lrows>div{display:flex;align-items:center;gap:10px}
+#logsPage .lrows label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;margin:0;overflow-wrap:anywhere;font-weight:400}
+#logsPage .lrows input{width:22px;height:22px;flex:none}
+#logsPage .dbar[hidden]{display:none}
+#logsPage .dbar button{margin:0!important}
+#logsPage .drow{border-bottom:0}
+/* Корзина: кнопки не сжимаются; фильтры во всю ширину */
+main :has(>.wipe){display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:8px;width:100%}
+main :has(>:has(>.wipe)){display:block!important}
+main :has(>.wipe)>button{flex:1 1 130px;margin:0!important}
+main section.card>select,main section.card>div>select{width:100%;box-sizing:border-box}
+#logsPage .dbar{border:0!important}
 </style>
 </body>
 </html>
