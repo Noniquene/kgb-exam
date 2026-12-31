@@ -914,6 +914,8 @@ async function showCandidateQuiz(data) {
   $("candNameTag").textContent = candMeta.candidate || "Стажёр";
   showOnly("candidateQuiz");
   renderCandidateStep();
+  candFinished = false;
+  $("nextBtn").disabled = false;
   startExamTimer(data.startedAt);
   return true;
 }
@@ -1165,7 +1167,7 @@ $("obsLiveHint").before(info, list);
 const hideOld = () => ["obsLiveHint", "obsLog"].forEach(id => $(id).style.display = "none");
 hideOld();
 let data = null;
-const points = (d, i) => d.manual?.[i] ?? d.answers?.[i]?.awarded ?? 0;
+const points = (d, i) => Math.max(0, (d.manual?.[i] ?? d.answers?.[i]?.awarded ?? 0) - (d.penalty?.[i] || 0));
 const total = d => Math.min(100, Math.round((d.answers || []).reduce((s, x, i) => s + points(d, i), 0)));
 
 const LEVEL = { mandatory: "Обязательный", easy: "Лёгкий", medium: "Средний", hard: "Сложный" };
@@ -1218,7 +1220,7 @@ function render(code) {
     if (a) box.append(el("div", `Время на ответ: ${span(times[i + 1] - times[i])}`, "small"));
     if (a && q.max && !q.options) {
       const inp = el("input");
-      inp.type = "number"; inp.step = "0.01"; inp.min = 0; inp.max = q.max; inp.value = points(d, i);
+      inp.type = "number"; inp.step = "0.01"; inp.min = 0; inp.max = q.max; inp.value = d.manual?.[i] ?? a.awarded ?? 0;
       box.append(el("div", `Баллы: ${points(d, i)} из ${q.max}${d.manual?.[i] !== undefined ? " (изменено вручную)" : ""}`), inp, btn("Изменить балл", () => {
         const v = Math.max(0, Math.min(q.max, Math.round((Number(inp.value) || 0) * 100) / 100));
         inp.blur();
@@ -1229,6 +1231,19 @@ function render(code) {
       const set = v => db.ref(`exams/${code}/mark/${i}`).set(v).catch(fail("отметка"));
       box.append(el("div", m === true ? "✓ Зачтено" : m === false ? "✗ Не зачтено" : "Не проверено"), btn("Зачесть", () => set(true)), btn("Не зачесть", () => set(false)));
     }
+    if (a && q.max && !document.body.classList.contains("no-penalty")) {
+      const half = Math.floor(q.max * 50) / 100, cut = d.penalty?.[i] || 0;
+      const row = el("div"), amount = el("input");
+      row.className = "penalty";
+      amount.type = "number"; amount.step = "0.1"; amount.min = 0; amount.max = half; amount.value = cut || "";
+      amount.placeholder = `до ${half}`;
+      row.append(el("div", cut ? `Снято: ${cut} б. · итог ${points(d, i)} из ${q.max}` : `Снять баллы (не больше ${half})`), amount, btn("Снять", () => {
+        const v = Math.max(0, Math.min(half, Math.round((Number(amount.value) || 0) * 100) / 100));
+        amount.blur();
+        db.ref(`exams/${code}/penalty/${i}`).set(v || null).catch(fail("снятие баллов"));
+      }));
+      box.append(row);
+    } else if (d.penalty?.[i]) box.append(el("div", `Снято баллов: ${d.penalty[i]}`, "small"));
     if (a && !d.noKeys) {
       const s = q.max ? points(d, i) / q.max : d.mark?.[i] === true ? 1 : d.mark?.[i] === false ? 0 : q.options ? +(a.userAnswer === q.a) : null;
       if (s !== null) {
@@ -1387,7 +1402,7 @@ if (examCode) {
 </script>
 <style>#obsCode{overflow-wrap:anywhere}body.no-staff #staffBtn{display:none!important}.emblem{cursor:pointer}main button{padding:8px 14px!important;font-size:14px!important;min-height:38px!important;border-radius:9px!important;margin:3px 4px 3px 0}main input:not([type=checkbox]):not([type=radio]),main select{min-height:38px!important;padding:7px 10px!important;font-size:15px!important}main input[type=checkbox]{width:17px;height:17px;vertical-align:middle}.task label{font-size:15px;margin:5px 0!important}
 .task select,.task input:not([type=checkbox]):not([type=number]){width:100%;box-sizing:border-box;padding:10px;margin:4px 0 8px;border:1px solid var(--gold-line);border-radius:10px;background:#fff;font:inherit}
-.task{box-shadow:0 2px 10px rgba(155,120,40,.08)}.task label{margin:8px 0}.task button{border-radius:10px}body.no-create #createExamBtn,body.no-history #openHistoryBtn,body.no-grade .qmeta~button,body.no-grade .qmeta~input,body.no-approve .appr,body.no-trash #trashBtn,body.no-ref .ref,body.no-ref #obsReportWrap,body.no-ref #openBankSetupBtn,body.no-ref #openBankObsBtn{display:none!important}#observerPanel.locked .qmeta~input,#observerPanel.locked .qmeta~button{display:none}body:not(.senior):not(.can-delete) .del{display:none}body:not(.senior):not(.can-purge) .wipe{display:none!important}</style>
+.task{box-shadow:0 2px 10px rgba(155,120,40,.08)}.task label{margin:8px 0}.task button{border-radius:10px}body.no-create #createExamBtn,body.no-history #openHistoryBtn,body.no-grade .qmeta~button,body.no-grade .qmeta~input,body.no-trash #trashBtn,body.no-ref .ref,body.no-ref #obsReportWrap,body.no-ref #openBankSetupBtn,body.no-ref #openBankObsBtn{display:none!important}#observerPanel.locked .qmeta~input,#observerPanel.locked .qmeta~button{display:none}body:not(.senior):not(.can-delete) .del{display:none}body:not(.senior):not(.can-purge) .wipe{display:none!important}</style>
 <script>
 (() => {
 const make = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
@@ -1398,7 +1413,7 @@ window.who = c => c.uid === HEAD ? (window.headNick || "Руководство")
 window.getCreator = async () => ({ uid: me, nick: myNick || "—", rank: me === HEAD ? "КГБ" : (await ref("ranks/" + me).once("value")).val() || "Инструктор УКиА" });
 let me = "", myNick = "";
 
-const RIGHTS = { create: "Создавать аттестации", retake: "Разрешать пересдачу", cooldown: "Назначать КД пересдачи", grade: "Менять баллы и отметки", approve: "Утверждать результат и аттестовывать", unapprove: "Отменять утверждение и аттестацию", attested: "Смотреть аттестованных", ref: "Видеть эталоны и банк вопросов", download: "Скачивать банк вопросов", upload: "Загружать банк вопросов", history: "Смотреть архив тестов", report: "Скачивать отчёты", delete: "Удалять тесты в корзину", trash: "Корзина: смотреть и возвращать тесты", purge: "Удалять из корзины навсегда", staff: "Раздел «Сотрудники» и кнопка «Сервер»", manage: "Менять ники, звания и задания", addStaff: "Добавлять инструкторов", removeStaff: "Убирать инструкторов", block: "Приостанавливать доступ", rights: "Выдавать права (только свои)", logs: "Сервер: действия и журнал", data: "Сервер: данные, копия и очистка" };
+const RIGHTS = { penalty: "Снимать баллы за вопрос (до половины)", create: "Создавать аттестации", retake: "Разрешать пересдачу", cooldown: "Назначать КД пересдачи", grade: "Менять баллы и отметки", approve: "Утверждать результат и аттестовывать", unapprove: "Отменять утверждение и аттестацию", attested: "Смотреть аттестованных", ref: "Видеть эталоны и банк вопросов", download: "Скачивать банк вопросов", upload: "Загружать банк вопросов", history: "Смотреть архив тестов", report: "Скачивать отчёты", delete: "Удалять тесты в корзину", trash: "Корзина: смотреть и возвращать тесты", purge: "Удалять из корзины навсегда", staff: "Раздел «Сотрудники»", manage: "Менять ники, звания и задания", addStaff: "Добавлять инструкторов", removeStaff: "Убирать инструкторов", block: "Приостанавливать доступ", rights: "Выдавать права (только свои)", logs: "Кнопка «Сервер»: действия", data: "Кнопка «Сервер»: данные и очистка" };
 const allowedBy = (rights, key) => rights?.[key] === true;
 let canManage = false;
 const RANKS = ["Инструктор УКиА", "Старший инструктор УКиА", "Зам. начальника УКиА", "Начальник УКиА"];
@@ -1439,7 +1454,7 @@ async function openRights(box, id, nick, rank) {
         c.disabled = !["blocked"].includes(key) && me !== HEAD && !c.checked && mine[key] !== true;
         line.append(make("span", text), c); parent.append(line); boxes[key] = c;
       };
-      [["📝 Экзамены", ["create", "retake", "cooldown"]], ["✅ Проверка и аттестация", ["grade", "approve", "unapprove", "attested"]], ["📚 Банк и эталоны", ["ref", "download", "upload"]], ["🗄 Архив и отчёты", ["history", "report", "delete", "trash", "purge"]], ["👥 Состав и сервер", ["staff", "manage", "addStaff", "removeStaff", "block", "rights", "logs", "data"]]]
+      [["📝 Экзамены и проверка", ["create", "retake", "cooldown", "grade", "penalty", "approve", "unapprove", "attested"]], ["📚 Банк и эталоны", ["ref", "download", "upload"]], ["🗄 Архив и отчёты", ["history", "report", "delete", "trash", "purge"]], ["👥 Состав", ["staff", "manage", "addStaff", "removeStaff", "block", "rights"]], ["🖥 Сервер", ["logs", "data"]]]
         .forEach(([title, keys]) => { if (!can("rights")) return; const d = section(title); keys.forEach(k => toggle(d, k, RIGHTS[k], allowedBy(now, k))); });
 
       const extra = section("⚙️ Служебные настройки");
@@ -1571,8 +1586,14 @@ if (!examCode && !invalidExamCode) {
   const box = make("div", undefined, "task"), label = make("div");
   let data = null, watched = null;
   const approve = button("✓ Утвердить результат", () => {
-    const score = Math.min(100, Math.round((data.answers || []).reduce((s, a, i) => s + (data.manual?.[i] ?? a.awarded ?? 0), 0)));
-    if (!confirm(`Утвердить ${score} из 100? Изменить после этого будет нельзя.`)) return;
+    const score = Math.min(100, Math.round((data.answers || []).reduce((s, a, i) => s + (Math.max(0, (data.manual?.[i] ?? a.awarded ?? 0) - (data.penalty?.[i] || 0))), 0)));
+    if (Date.now() - (+approve.dataset.armed || 0) > 6000) {
+      approve.dataset.armed = Date.now();
+      approve.textContent = `Нажмите ещё раз: утвердить ${score} из 100`;
+      setTimeout(() => { approve.textContent = "✓ Утвердить результат"; }, 6000);
+      return;
+    }
+    approve.dataset.armed = 0; approve.textContent = "✓ Утвердить результат";
     ref(`exams/${currentCode}/approved`).set({ score, by: myNick, byUid: firebase.auth().currentUser.uid, at: Date.now() }).then(() => window.attest(currentCode, score, myNick)).catch(fail("утверждение"));
   });
   approve.classList.add("appr");
@@ -1597,12 +1618,14 @@ if (!examCode && !invalidExamCode) {
     if (!data) return;
     const done = data?.status === "finished", ok = data?.approved;
     $("observerPanel").classList.toggle("locked", !!ok);
-    box.classList.toggle("hidden", !done);
+    box.classList.remove("hidden");
+    const mayApprove = !document.body.classList.contains("no-approve");
+    approve.disabled = !done || !mayApprove;
     const c = data?.creator;
     retaker.textContent = data?.retakeBy ? `Пересдачу назначил: ${who(data.retakeBy)}` : "";
     author.textContent = c ? `Аттестацию создал: ${who(c)}` : "Автор экзамена не записан (старый тест)";
     label.textContent = (data?.kicked ? "⚠ Прерван: стажёр свернул или закрыл тест. " : "") +
-      (ok ? `Утверждено: ${ok.score} / 100 (${ok.by})` : "Результат ещё не утверждён");
+      (ok ? `Утверждено: ${ok.score} / 100 (${ok.by})` : !done ? "Утвердить можно, когда стажёр закончит тест или выйдет время" : !mayApprove ? "У вас нет права утверждать результат" : "Результат ещё не утверждён");
     approve.classList.toggle("hidden", !!ok);
     undo.classList.toggle("hidden", !ok);
     if (ok) label.textContent += " · изменения заблокированы";
@@ -1724,7 +1747,7 @@ if (!examCode && !invalidExamCode) {
       const nextAttempt = attemptNumber + 1;
       const rawKeyValue = fresh.enc ? (await ref(`qk/${code}`).once("value")).val() : null;
       if (fresh.enc && !rawKeyValue) throw new Error("Не найден ключ шифрования вопросов. Пересдача остановлена, старый результат сохранён.");
-      const publicQuestions = newQuestions.map(q => ({ d: q.d, t: q.t, q: q.q, max: q.max, a: "", e: "", ...(q.options ? { options: q.options.slice(0, 4) } : {}) }));
+      const publicQuestions = newQuestions.map(q => ({ d: q.d, t: q.t, q: q.q, max: q.max, a: "", e: "", ...(q.options ? { options: q.options } : {}) }));
       const encryptedQuestions = fresh.enc ? await seal(fromB64(rawKeyValue), publicQuestions) : null;
       const stamp = Date.now();
       const updates = {
@@ -1737,12 +1760,13 @@ if (!examCode && !invalidExamCode) {
         [`exams/${code}/claimedAt`]: null,
         [`exams/${code}/currentIndex`]: 0,
         [`exams/${code}/score`]: 0,
-        [`exams/${code}/questions`]: publicQuestions,
+        [`exams/${code}/questions`]: fresh.enc ? hideQuestions(publicQuestions) : publicQuestions,
         [`exams/${code}/answers`]: [],
         [`exams/${code}/report`]: null,
         [`exams/${code}/finishedAt`]: null,
         [`exams/${code}/kicked`]: null,
         [`exams/${code}/manual`]: null,
+        [`exams/${code}/penalty`]: null,
         [`exams/${code}/mark`]: null,
         [`exams/${code}/approved`]: null,
         [`exams/${code}/times`]: null,
@@ -1756,12 +1780,25 @@ if (!examCode && !invalidExamCode) {
         [`retakes/${code}/allowedAt`]: stamp
       };
       if (fresh.enc) updates[`exams/${code}/enc/q`] = encryptedQuestions;
+      const pass_ = newPass.value.trim();
+      if (pass_) {
+        updates[`exams/${code}/passwordHash`] = await hashExamPassword(pass_);
+        if (fresh.enc) {
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          updates[`exams/${code}/enc/salt`] = toB64(salt);
+          updates[`exams/${code}/enc/key`] = await seal(await passwordKey(pass_, salt), rawKeyValue);
+        }
+      }
       await db.ref().update(updates);
-      $("obsPasswordDisplay").textContent = "Пароль прежний · новая попытка доступна";
+      $("obsPasswordDisplay").textContent = pass_ ? `Новый пароль: ${pass_}` : "Пароль прежний · новая попытка доступна";
+      newPass.value = "";
     } catch (e) { fail("пересдача")(e); }
     finally { allow.disabled = false; }
   });
-  box.append(title, info, minutes, save, allow);
+  const newPass = make("input");
+  newPass.type = "text"; newPass.maxLength = 64; newPass.placeholder = "Новый пароль стажёра (необязательно)";
+  newPass.style.cssText = "width:100%;box-sizing:border-box;padding:10px;margin:8px 0";
+  box.append(title, info, minutes, save, newPass, allow);
   $("observerPanel").prepend(box);
   const draw = () => {
     const open = exam?.status === "finished";
@@ -1827,7 +1864,12 @@ if (!examCode && !invalidExamCode) {
   async function tryStartRetake() {
     if (startingRetake || !examSnap || examSnap.status !== "created" || !(Number(examSnap.attempt) > 1 || retake?.allowedAt)) return;
     const hash = examSnap.passwordHash;
-    if (!await hasValidExamSession(examCode, hash)) return;
+    if (!await hasValidExamSession(examCode, hash)) {
+    pendingCandidatePasswordHash = hash;
+    over.classList.add("hidden");
+    showOnly("candidatePassword");
+    return;
+  }
     startingRetake = true;
     try {
       const tx = await claimExamForCandidate(hash);
@@ -1912,7 +1954,14 @@ function closest(x, pool) {
 }
 const pick = (a, n) => shuffle([...a]).slice(0, n);
 buildQuestionSet = () => {
-  const seen = new Set(), unique = shuffle([...bank]).filter(x => !seen.has(x.a.toLowerCase()) && seen.add(x.a.toLowerCase()));
+  const stems = t => new Set((t.toLowerCase().match(/[а-яёa-z0-9-]{4,}/g) || []).map(w => w.slice(0, 5)));
+  const same_ = (a, b) => { let n = 0; a.forEach(v => b.has(v) && n++); return n / (a.size + b.size - n || 1); };
+  const kept = [];
+  shuffle([...bank]).forEach(x => {
+    const k = { x, q: stems(x.q), a: stems(x.a), n: x.a.toLowerCase().replace(/[^а-яёa-z0-9]/g, "") };
+    if (!kept.some(o => o.n === k.n || same_(o.q, k.q) >= 0.5 || (same_(o.a, k.a) >= 0.6 && same_(o.q, k.q) >= 0.2))) kept.push(k);
+  });
+  const unique = kept.map(k => k.x);
   return shuffle(Object.entries(levels).flatMap(([d, level]) => {
   // сначала берём заданное число из каждого раздела, остаток добираем из любых
   const same = unique.filter(x => x.d === d);
@@ -1923,7 +1972,8 @@ buildQuestionSet = () => {
   const closedOnly = x => /^(да|нет)[,:]|^запрещено/i.test(x.a) || /из этого|из перечисленного/i.test(x.q) || x.a.length > 80;
   return shuffle(chosen).sort((a, b) => closedOnly(a) - closedOnly(b)).map((x, i) => {
     const q = { d, t: x.t, q: x.q, a: x.a, e: x.e || "", key: x.key || null, max: Math.round(unit * (i < open ? 2 : 1) * 100) / 100 };
-    if (i >= open) q.options = shuffle([x.a, ...pick(x.wrong?.length >= 2 ? x.wrong : closest(x, [...new Set(x.pool || ustavPool)].filter(v => v !== x.a)), 8)]);
+    if (i >= open) q.options = shuffle([x.a, ...pick(x.wrong?.length >= 2 ? x.wrong : closest(x, [...new Set(x.pool || ustavPool)].filter(v => v !== x.a)), 3)]);
+    else if (x.full) { q.a = x.full; q.key = x.key || null; }
     return q;
   });
 }));
@@ -2235,7 +2285,7 @@ window.optionsList = (q, chosen) => {
 window.fullReport = (code, d, extra = []) => {
   const make = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const view = make("div"), qs = d.questions || [], ans = d.answers || [], hide = document.body.classList.contains("no-ref");
-  const points = i => d.manual?.[i] ?? ans[i]?.awarded ?? 0;
+  const points = i => Math.max(0, (d.manual?.[i] ?? ans[i]?.awarded ?? 0) - (d.penalty?.[i] || 0));
   const total = d.approved?.score ?? (d.noKeys ? "? (нет доступа к эталонам)" : Math.min(100, Math.round(ans.reduce((sum, a, i) => sum + points(i), 0))));
   const when = t => t ? new Date(t).toLocaleString("ru-RU") : "—";
   const LEVEL = { mandatory: "Обязательный", easy: "Лёгкий", medium: "Средний", hard: "Сложный" };
@@ -2319,6 +2369,7 @@ window.fullReport = (code, d, extra = []) => {
     const [root, id, sub, n] = path.split("/");
     if (root === "exams" && id) {
       if (!sub && v) log("create", "Создал аттестацию", id);
+      if (sub === "penalty") log("grade", v ? `Снял баллы: вопрос ${+n + 1} → −${v}` : `Вернул снятые баллы: вопрос ${+n + 1}`, id);
       if (sub === "manual") log("grade", `Изменил балл: вопрос ${+n + 1} → ${v}`, id);
       if (sub === "mark") log("grade", `Вопрос ${+n + 1}: ${v ? "зачтён" : "не зачтён"}`, id);
       if (sub === "approved") log("approve", v ? `Утвердил результат: ${v.score}/100` : "Отменил подтверждение", id);
@@ -2332,7 +2383,7 @@ window.fullReport = (code, d, extra = []) => {
     if (root === "trash" && !v) log("trash", "Удалил тест окончательно", id);
     if (root === "bank") log("bank", "Загрузил банк вопросов");
   }
-  const RIGHT_NAMES = { removeStaff: "Удаление инструкторов", block: "Приостановка доступа", rights: "Выдача прав", data: "Данные сервера", delete: "Удаление тестов", purge: "Очистка корзины", addStaff: "Добавление инструкторов", attested: "Аттестованные", report: "Скачивание отчётов", upload: "Загрузка банка", download: "Скачивание банка", create: "Создавать экзамены", cooldown: "КД пересдачи", history: "Архив тестов", ref: "Эталоны и банк", grade: "Менять баллы", approve: "Утверждать", unapprove: "Отменять подтверждение", retake: "Разрешать пересдачу", staff: "Раздел «Сотрудники»", manage: "Настройка сотрудников", trash: "Корзина", logs: "Логи", blocked: "Доступ приостановлен", note: "Задание" };
+  const RIGHT_NAMES = { penalty: "Снятие баллов", removeStaff: "Удаление инструкторов", block: "Приостановка доступа", rights: "Выдача прав", data: "Данные сервера", delete: "Удаление тестов", purge: "Очистка корзины", addStaff: "Добавление инструкторов", attested: "Аттестованные", report: "Скачивание отчётов", upload: "Загрузка банка", download: "Скачивание банка", create: "Создавать экзамены", cooldown: "КД пересдачи", history: "Архив тестов", ref: "Эталоны и банк", grade: "Менять баллы", approve: "Утверждать", unapprove: "Отменять подтверждение", retake: "Разрешать пересдачу", staff: "Раздел «Сотрудники»", manage: "Настройка сотрудников", trash: "Корзина", logs: "Логи", blocked: "Доступ приостановлен", note: "Задание" };
   ["set", "update", "remove"].forEach(name => proto[name] = function (...args) {
     const path = decodeURIComponent(new URL(this.toString()).pathname).replace(/^\/|\/$/g, "");
     const result = orig[name].apply(this, args);
@@ -2361,78 +2412,111 @@ window.fullReport = (code, d, extra = []) => {
 
   const open = document.createElement("button"), page = document.createElement("section");
   open.id = "logsBtn"; open.type = "button"; open.textContent = "Сервер"; open.className = "hidden";
-  page.id = "logsPage"; page.className = "hidden";
+  page.id = "logsPage"; page.className = "card hidden";
   const back = document.createElement("button"), who_ = document.createElement("select"), what = document.createElement("select"), rows = document.createElement("div");
   back.textContent = "← Назад";
   const tabs = document.createElement("div"), logsTab = document.createElement("button"), dataTab = document.createElement("button");
   const logsBox = document.createElement("div"), dataBox = document.createElement("div"), age = document.createElement("select"), list = document.createElement("div");
-  const journalTab = document.createElement("button"), JOURNAL = ["login", "staff", "bank", "data", "error"];
-  let journal = false;
-  tabs.className = "tabs"; logsTab.textContent = "Действия"; journalTab.textContent = "Журнал"; dataTab.textContent = "Данные";
-  tabs.append(logsTab, journalTab, dataTab); logsBox.append(who_, what, rows); dataBox.append(age, list);
+  const JOURNAL = ["data", "bank", "error"];
+  const journal = false;
+  tabs.className = "tabs"; logsTab.textContent = "Действия"; dataTab.textContent = "Данные";
+  tabs.append(logsTab, dataTab); logsBox.append(who_, what, rows); dataBox.append(list);
   page.append(back, Object.assign(document.createElement("h2"), { textContent: "Сервер" }), tabs, logsBox, dataBox);
   [["Удалять всё", 0], ["Только старше 1 дня", 1], ["Только старше 7 дней", 7], ["Только старше 30 дней", 30]].forEach(([t, v]) => age.add(new Option(t, v)));
   const show = data => {
     logsBox.hidden = data; dataBox.hidden = !data;
-    logsTab.classList.toggle("on", !data && !journal); journalTab.classList.toggle("on", !data && journal); dataTab.classList.toggle("on", data);
+    logsTab.classList.toggle("on", !data); dataTab.classList.toggle("on", data);
     if (data) return loadData();
-    what.replaceChildren(new Option(journal ? "Всё в журнале" : "Все действия", ""), ...Object.entries(TYPES).filter(([k]) => JOURNAL.includes(k) === journal).map(([k, t]) => new Option(t, k)));
+    what.replaceChildren(new Option("Все действия", ""), ...Object.entries(TYPES).filter(([k]) => JOURNAL.includes(k) === journal).map(([k, t]) => new Option(t, k)));
     draw();
   };
-  logsTab.onclick = () => { journal = false; show(false); }; journalTab.onclick = () => { journal = true; show(false); }; dataTab.onclick = () => show(true); age.onchange = () => loadData();
+  logsTab.onclick = () => show(false); dataTab.onclick = () => show(true); age.hidden = true;
+  const opened = new Set();
   async function loadData() {
-    list.textContent = "Загрузка…";
+    if (!list.children.length) list.textContent = "Загрузка…";
     const uid = auth.currentUser.uid, head = uid === HEAD;
     const mine = head ? {} : (await db.ref("perms/" + uid).once("value").catch(() => null))?.val() || {};
     const can = k => head || mine[k] === true;
     const names = ["logs", "exams", "trash", "attested", "bank", "staff", "ranks", "instructors", "perms"];
     const got = await Promise.all(names.map(async n => { try { return (await db.ref(n).once("value")).val() || {}; } catch (e) { return null; } }));
-    const all_ = Object.fromEntries(names.map((n, k) => [n, got[k]]));
+    const DATA = Object.fromEntries(names.map((n, k) => [n, got[k]]));
     const bytes = v => v && Object.keys(v).length ? new Blob([JSON.stringify(v)]).size : 0;
     const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + " МБ" : Math.ceil(n / 1024) + " КБ";
-    const total = got.reduce((a, v) => a + bytes(v), 0);
-    const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
-    const keep = new Set(Object.values(all_.attested || {}).map(v => v.code));
-    const old = at => !+age.value || (at || 0) < Date.now() - age.value * 864e5;
+    const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+    const when = t => t ? new Date(t).toLocaleString("ru-RU") : "без даты";
+    const keep = new Set(Object.values(DATA.attested || {}).map(v => v.code));
     const paths = (roots, ids) => Object.fromEntries(ids.flatMap(id => roots.map(r => [`${r}/${id}`, null])));
-    const summary = el("div", "", "task"), meter = el("progress");
+    const summary = el("div", undefined, "task"), meter = el("progress");
+    const total = got.reduce((a, v) => a + bytes(v), 0);
     meter.max = 1073741824; meter.value = total;
-    const backup = el("button", "⬇ Скачать копию базы"), refresh = el("button", "↻ Обновить");
-    backup.onclick = () => { downloadText(`backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(all_, null, 1)); };
+    const backup = el("button", "⬇ Копия базы"), refresh = el("button", "↻ Обновить");
+    backup.onclick = () => { downloadText(`backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(DATA, null, 1)); log("data", "Скачал копию базы"); };
     refresh.onclick = () => loadData();
     summary.append(el("b", `Занято ${kb(total)} из 1 ГБ`), meter, backup, refresh);
-    const DATA = all_;
     const groups = [
-      ["📜 Логи", "logs", "at", ["logs"], can("data"), () => true],
-      ["🗄 Тесты в архиве", "exams", "createdAt", ["exams", "keys", "attempts", "retakes", "qk"], head || (can("data") && can("delete") && can("purge")), k => !keep.has(k) && DATA.exams[k].status !== "started"],
-      ["🗑 Корзина", "trash", "deletedAt", ["trash", "keys", "attempts", "retakes", "qk"], can("purge"), () => true],
-      ["🎓 Аттестованные", "attested"], ["📚 Банк вопросов", "bank"], ["👥 Сотрудники", "staff"]
+      ["📜 Записи логов", "logs", "at", ["logs"], can("data"), v => `${v.nick}: ${v.text}`],
+      ["🗄 Тесты в архиве", "exams", "createdAt", ["exams", "keys", "attempts", "retakes", "qk"], head || (can("data") && can("delete") && can("purge")), v => `${v.candidate}${v.status === "started" ? " · проходит сейчас" : ""}`, (k, v) => !keep.has(k) && v.status !== "started"],
+      ["🗑 Корзина", "trash", "deletedAt", ["trash", "keys", "attempts", "retakes", "qk"], can("purge"), v => v.candidate],
+      ["🎓 Аттестованные", "attested", "at", null, false, v => `${v.nick} · ${v.score}/100`],
+      ["👥 Сотрудники", "staff", null, null, false, v => v.nick]
     ];
-    const grid = el("div", "", "dgrid");
-    grid.append(...groups.map(([title, key, at, roots, allowed, filter]) => {
-      const data = DATA[key], card = el("div", "", "task dcard");
-      const count = key === "bank" ? data?.questions?.length || 0 : Object.keys(data || {}).length;
-      card.append(el("b", title), el("div", data ? String(count) : "—", "big"), el("small", data ? kb(bytes(data)) : "нет доступа"));
-      if (!data || !roots || !allowed) return card;
-      const ids = Object.keys(data).filter(k => filter(k) && old(data[k]?.[at]));
-      const clear = el("button", `Очистить (${ids.length})`, "clearData");
-      clear.disabled = !ids.length;
-      clear.onclick = async () => {
-        const reason = window.askReason(`Удалить «${title}»: ${ids.length} шт.? Вернуть будет нельзя.`);
+    const cards = groups.map(([title, key, at, roots, allowed, label, filter]) => {
+      const data = DATA[key], card = el("details", undefined, "task dgroup");
+      card.open = opened.has(key);
+      card.ontoggle = () => card.open ? opened.add(key) : opened.delete(key);
+      const ids = Object.keys(data || {}).sort((a, b) => (data[b]?.[at] || 0) - (data[a]?.[at] || 0));
+      card.append(el("summary", `${title} · ${data ? `${ids.length} шт. · ${kb(bytes(data))}` : "нет доступа"}`));
+      if (!data || !ids.length) return card;
+      const boxes = [], rows_ = el("div");
+      const erase = async chosen => {
+        if (!chosen.length) return;
+        const reason = window.askReason(`Удалить из «${title}»: ${chosen.length} шт.? Вернуть будет нельзя.`);
         window.reason = "";
         if (!reason) return;
+        const what_ = chosen.slice(0, 3).map(id => label(data[id])).join(", ").slice(0, 150);
         try {
-          await orig.update.call(db.ref(), paths(roots, ids));
-          await log("data", `Очистил «${title}»: ${ids.length} шт. · Причина: ${reason}`);
+          await orig.update.call(db.ref(), paths(roots, chosen));
+          await log("data", `Удалил из «${title}» ${chosen.length} шт.: ${what_} · Причина: ${reason}`);
           loadData();
-        } catch (e) { alert("Не удалось удалить. Опубликуйте новые Rules. " + e.message); }
+        } catch (e) { alert("Не удалось удалить. " + e.message); }
       };
-      card.append(clear);
+      let shown = 0;
+      const more = el("button", "Показать ещё");
+      const addRows = () => {
+        ids.slice(shown, shown + 30).forEach(id => {
+          const v = data[id], row = el("div", undefined, "drow"), info = el("label"), text = el("span");
+          const may = roots && allowed && (!filter || filter(id, v));
+          text.append(el("b", label(v)), el("small", at ? when(v[at]) : id));
+          if (may) {
+            const check = el("input"); check.type = "checkbox"; check.value = id; check.dataset.at = v[at] || 0;
+            boxes.push(check); info.append(check);
+          }
+          info.append(text); row.append(info);
+          if (may) { const x = el("button", "✕", "dx"); x.title = "Удалить"; x.onclick = () => erase([id]); row.append(x); }
+          rows_.append(row);
+        });
+        shown += 30; more.hidden = shown >= ids.length;
+      };
+      more.onclick = addRows;
+      if (roots && allowed) {
+        const bar = el("div", undefined, "dbar"), all_ = el("button", "Выбрать все"), old_ = el("button", "Старше 7 дней"), del = el("button", "Удалить выбранные");
+        all_.onclick = () => { const on = boxes.some(c => !c.checked); boxes.forEach(c => c.checked = on); };
+        old_.onclick = () => boxes.forEach(c => c.checked = +c.dataset.at < Date.now() - 7 * 864e5);
+        del.onclick = () => erase(boxes.filter(c => c.checked).map(c => c.value));
+        bar.append(all_, old_, del); card.append(bar);
+      }
+      addRows();
+      card.append(rows_, more);
       return card;
-    }));
-    list.replaceChildren(summary, grid);
+    });
+    const journalBox = el("div", undefined, "task");
+    const events = Object.values(DATA.logs || {}).filter(x => JOURNAL.includes(x.type)).sort((a, b) => b.at - a.at).slice(0, 40);
+    journalBox.append(el("b", "Журнал раздела «Данные»: кто что трогал"));
+    events.forEach(x => { const row = el("div", undefined, "drow"), t = el("span"); t.append(el("b", `${x.nick} · ${when(x.at)}`), el("small", x.text + (x.reason ? ` · ${x.reason}` : ""))); row.append(t); journalBox.append(row); });
+    if (!events.length) journalBox.append(el("small", "Пока пусто."));
+    list.replaceChildren(summary, ...cards, journalBox);
   }
-  document.body.append(page);
+  $("examinerSetup").parentElement.append(page);
   const staffPage = [...document.querySelectorAll("main section")].find(x => x.querySelector("h2")?.textContent === "Сотрудники");
   staffPage.prepend(open);
   what.add(new Option("Все действия", ""));
@@ -2452,11 +2536,14 @@ window.fullReport = (code, d, extra = []) => {
     if (!list.length) rows.textContent = "Записей нет.";
   }
   who_.onchange = what.onchange = draw;
-  const close = () => { page.classList.add("hidden"); query?.off(); query = null; people?.off(); people = null; };
+  const close = () => { if (!page.classList.contains("hidden")) $("examinerSetup").classList.remove("hidden"); page.classList.add("hidden"); query?.off(); query = null; people?.off(); people = null; };
   back.onclick = close;
   open.onclick = () => {
-    page.classList.remove("hidden"); rows.textContent = "Загрузка…";
-    dataTab.hidden = auth.currentUser?.uid !== HEAD; journal = false; show(false);
+    $("examinerSetup").classList.add("hidden"); page.classList.remove("hidden"); rows.textContent = "Загрузка…";
+    dataTab.hidden = auth.currentUser?.uid !== HEAD; logsTab.hidden = false;
+    const uid_ = auth.currentUser?.uid;
+    if (uid_ !== HEAD) db.ref(`perms/${uid_}`).once("value").then(v => { const r = v.val() || {}; logsTab.hidden = r.logs !== true; if (r.logs !== true) show(true); }).catch(() => {});
+    show(false);
     if (auth.currentUser?.uid !== HEAD) db.ref(`perms/${auth.currentUser?.uid}/data`).once("value").then(v => dataTab.hidden = v.val() !== true).catch(() => {});
     people?.off();
     people = db.ref("staff");
@@ -2482,8 +2569,8 @@ window.fullReport = (code, d, extra = []) => {
     live.forEach(r => r.on("value", refresh, () => {}));
     if (u.uid === HEAD) open.classList.remove("hidden");
     else {
-      perm = db.ref(`perms/${u.uid}/logs`);
-      perm.on("value", s => { open.classList.toggle("hidden", s.val() !== true); if (s.val() !== true) close(); }, () => {});
+      perm = db.ref(`perms/${u.uid}`);
+      perm.on("value", s => { const r_ = s.val() || {}; open.classList.toggle("hidden", !(r_.logs || r_.data)); if (!(r_.logs || r_.data)) close(); }, () => {});
     }
     try { if (!sessionStorage.getItem("logged")) { sessionStorage.setItem("logged", "1"); setTimeout(() => log("login", "Вошёл"), 2000); } } catch (e) {}
   });
@@ -2536,7 +2623,7 @@ window.fullReport = (code, d, extra = []) => {
   open.type = "button"; open.id = "attestedBtn"; open.className = "secondary"; open.textContent = "Аттестованные"; open.style.gridColumn = "2";
   const upload = [...document.querySelectorAll("button")].find(b => b.textContent.includes("Загрузить банк"));
   (upload || $("openHistoryBtn")).after(open);
-  page.id = "attestedPage"; page.className = "hidden";
+  page.id = "attestedPage"; page.className = "card hidden";
   const back = document.createElement("button"), rows = document.createElement("div");
   back.textContent = "← Назад";
   const find = document.createElement("input");
@@ -2544,19 +2631,21 @@ window.fullReport = (code, d, extra = []) => {
   const filter = () => [...rows.children].forEach(x => x.style.display = x.textContent.toLowerCase().includes(find.value.trim().toLowerCase()) ? "" : "none");
   find.oninput = filter;
   page.append(back, Object.assign(document.createElement("h2"), { textContent: "Аттестованные" }), find, rows);
-  document.body.append(page);
+  back.className = "secondary";
+  $("examinerSetup").parentElement.append(page);
   let query = null;
-  back.onclick = () => { page.classList.add("hidden"); query?.off(); };
+  back.onclick = () => { if (!page.classList.contains("hidden")) $("examinerSetup").classList.remove("hidden"); page.classList.add("hidden"); query?.off(); };
   firebase.auth().onAuthStateChanged(u => { if (!u) back.onclick(); });
   open.onclick = () => {
-    page.classList.remove("hidden"); rows.textContent = "Загрузка…";
+    $("examinerSetup").classList.add("hidden"); page.classList.remove("hidden"); rows.textContent = "Загрузка…";
     query?.off();
     query = root();
     query.on("value", s => {
       rows.replaceChildren(...Object.entries(s.val() || {}).sort((a, b) => b[1].at - a[1].at).map(([key, v]) => {
         const item = document.createElement("div"), name = document.createElement("b"), cancel = document.createElement("button");
+        item.className = "task";
         name.textContent = v.nick;
-        cancel.textContent = "Отменить аттестацию"; cancel.className = "cancelAtt"; cancel.style.marginLeft = "10px";
+        cancel.textContent = "Отменить"; cancel.title = "Отменить аттестацию"; cancel.className = "secondary cancelAtt"; cancel.style.marginLeft = "10px";
         cancel.onclick = async () => {
           const why = window.askReason(`Отменить аттестацию ${v.nick}?`);
           if (!why) return;
@@ -2569,7 +2658,7 @@ window.fullReport = (code, d, extra = []) => {
           } catch (e) { alert("Не удалось отменить: " + e.message); }
         };
         const test = document.createElement("button");
-        test.textContent = "Посмотреть тест";
+        test.textContent = "Посмотреть тест"; test.className = "secondary";
         test.onclick = async () => {
           try {
             const raw = (await db.ref("exams/" + v.code).once("value")).val();
@@ -2584,8 +2673,8 @@ window.fullReport = (code, d, extra = []) => {
         };
         name.style.cssText = "display:block;margin-bottom:6px";
         cancel.style.marginLeft = "0";
-        item.append(name, test, " ", cancel);
-        [`Оценка: ${v.score}/100`, `Аттестовал: ${v.by}`, `Код устройства: ${v.device ? v.nick + "-" + v.device : "нет"}`, new Date(v.at).toLocaleString("ru-RU")]
+        item.append(name, ...(typeof gradeBadge === "function" ? [gradeBadge(v.score)] : []), test, cancel);
+        [`Балл: ${v.score}/100`, `Аттестовал: ${v.by}`, `Код устройства: ${v.device ? v.nick + "-" + v.device : "нет"}`, new Date(v.at).toLocaleString("ru-RU")]
           .forEach(t => item.append(Object.assign(document.createElement("div"), { textContent: t })));
         return item;
       }));
@@ -2612,16 +2701,13 @@ window.fullReport = (code, d, extra = []) => {
 </script>
 <style>
 #logsBtn{float:right}
-#logsPage{position:fixed;inset:0;z-index:45;background:#fbf5e8;color:#2b220c;padding:16px;overflow:auto}
 #logsPage select,#logsPage button{font:inherit;padding:8px;margin:0 6px 8px 0;max-width:100%}
 #logsPage div>div{border-bottom:1px solid #d9c58a;padding:8px 0;overflow-wrap:anywhere}
 #logsBtn.hidden,#logsPage.hidden{display:none}
 body.no-create #examinerSetup h1,body.no-create #examinerSetup h1~p,body.no-create #examinerSetup .field{display:none!important}
 body.no-staff .emblem{cursor:default}
-#attestedPage{position:fixed;inset:0;z-index:45;background:#fbf5e8;color:#2b220c;padding:16px;overflow:auto}
 #attestedPage.hidden{display:none}
 #attestedPage button{font:inherit;padding:8px}
-#attestedPage>div>div{border-bottom:1px solid #d9c58a;padding:10px 0;overflow-wrap:anywhere}
 body.no-unapprove .cancelAtt{display:none}
 #logsPage button,#attestedPage button,#logsBtn{background:var(--surface-2)!important;color:var(--text)!important;border:1px solid var(--line-strong)!important;border-radius:11px!important;font-weight:600!important;padding:10px 16px!important;min-height:44px}
 #logsPage select{border:1px solid var(--line-strong);border-radius:11px;min-height:44px;background:#fff}
@@ -2719,5 +2805,88 @@ main select,#logsPage select{border:1px solid var(--line-strong);border-radius:1
   };
 })();
 </script>
+<style>
+.menu-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px!important}
+.menu-grid>button{width:100%;margin:0!important;min-height:52px!important;grid-column:auto!important}
+.menu-grid>.wide{grid-column:1/-1!important}
+#logsPage .task{padding:14px!important}
+.dgroup>summary{cursor:pointer;font-weight:700;padding:6px 0;min-height:32px}
+.dbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#logsPage .dbar button{flex:1 1 130px}
+.drow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--gold-line)}
+.drow label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;margin:0}
+.drow span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.drow small{opacity:.7}
+.drow input{width:22px;height:22px;flex:none}
+#logsPage button.dx{min-width:44px;padding:8px!important}
+.task details>summary{cursor:pointer}
+@media(max-width:600px){ .task{padding:14px!important} .card{padding:16px!important} }
+@media(min-width:900px){
+  .wrap{width:min(1040px,100% - 48px)}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .cards>*{margin:0!important}
+}
+</style>
+<script>
+(() => {
+  if (examCode) return;
+  const history_ = $("openHistoryBtn"), menu = history_.parentElement;
+  menu.classList.add("menu-grid");
+  const logout = [...menu.children].find(b => b.textContent.trim() === "Выйти");
+  if (logout) logout.classList.add("wide");
+  [...menu.children].filter(n => n.tagName !== "BUTTON").forEach(n => n.classList.add("wide"));
+  const add = (id, text, click) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.id = id; b.className = "secondary"; b.textContent = text; b.onclick = click;
+    logout ? logout.before(b) : menu.append(b);
+    return b;
+  };
+  const staff = add("menuStaff", "👥 Сотрудники", () => document.querySelector(".emblem").onclick());
+  const trash = add("menuTrash", "🗑 Корзина", () => { history_.click(); $("trashBtn").onclick(); });
+  const dl = add("menuDownload", "⬇ Скачать банк", () => downloadText("bank.json", JSON.stringify(window.bankData || { questions: bank }, null, 1)));
+  const server = $("logsBtn");
+  if (server) { server.classList.add("secondary"); server.style.float = "none"; logout ? logout.before(server) : menu.append(server); }
+  [staff, trash, dl].forEach(b => b.classList.add("hidden"));
+  let ref_ = null;
+  firebase.auth().onAuthStateChanged(u => {
+    ref_?.off(); ref_ = null;
+    if (!u || u.isAnonymous) return [staff, trash, dl].forEach(b => b.classList.add("hidden"));
+    if (u.uid === HEAD) { [staff, trash].forEach(b => b.classList.remove("hidden")); return; }
+    ref_ = db.ref(`perms/${u.uid}`);
+    ref_.on("value", s => {
+      const r = s.val() || {};
+      staff.classList.toggle("hidden", !["staff", "manage", "addStaff", "removeStaff", "block", "rights"].some(k => r[k] === true));
+      document.body.classList.toggle("no-staff", staff.classList.contains("hidden"));
+      trash.classList.toggle("hidden", !(r.trash || r.purge));
+      dl.classList.toggle("hidden", !(r.download && !r.ref));
+      if (server) server.classList.toggle("hidden", !(r.logs || r.data));
+    }, () => {});
+  });
+  new MutationObserver(() => {
+    document.querySelectorAll(".split").forEach(c => c.parentElement.classList.add("cards"));
+    document.querySelectorAll("main details:not([data-acc])").forEach(d => {
+      const summary = d.querySelector(":scope>summary"), boxes = () => d.querySelectorAll("label.switch input");
+      if (!summary || d.classList.contains("dgroup")) return;
+      d.dataset.acc = 1;
+      const count = document.createElement("small");
+      const update = () => { const all = [...boxes()]; count.textContent = all.length ? ` · ${all.filter(c => c.checked).length} из ${all.length}` : ""; };
+      summary.append(count); update();
+      d.addEventListener("change", update);
+      d.addEventListener("toggle", () => { update(); if (d.open) d.parentElement.querySelectorAll(":scope>details").forEach(o => { if (o !== d) o.open = false; }); });
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+<style>
+#attestedPage .task,#logsPage .task{margin:10px 0}
+#attestedPage .task>div{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#attestedPage .task>b{font-size:17px}
+</style>
+<style>
+body.no-penalty .penalty,#observerPanel.locked .penalty input,#observerPanel.locked .penalty button{display:none!important}
+.penalty{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.penalty>div{flex:1 1 100%;font-size:14px}
+.penalty input{width:110px;padding:10px;border:1px solid var(--line-strong);border-radius:11px}
+</style>
 </body>
 </html>
