@@ -1414,7 +1414,7 @@ window.who = c => c.uid === HEAD ? (window.headNick || "Руководство")
 window.getCreator = async () => ({ uid: me, nick: myNick || "—", rank: me === HEAD ? "КГБ" : (await ref("ranks/" + me).once("value")).val() || "Инструктор УКиА" });
 let me = "", myNick = "";
 
-const RIGHTS = { penalty: "Снимать баллы за вопрос (до половины)", create: "Создавать аттестации", retake: "Разрешать пересдачу", cooldown: "Назначать КД пересдачи", grade: "Менять баллы и отметки", approve: "Утверждать результат и аттестовывать", unapprove: "Отменять утверждение и аттестацию", attested: "Смотреть аттестованных", ref: "Видеть эталоны и банк вопросов", download: "Скачивать банк вопросов", upload: "Загружать банк вопросов", history: "Смотреть архив тестов", report: "Скачивать отчёты", delete: "Удалять тесты в корзину", trash: "Корзина: смотреть и возвращать тесты", purge: "Удалять из корзины навсегда", staff: "Раздел «Сотрудники»", manage: "Менять ники, звания и задания", addStaff: "Добавлять инструкторов", removeStaff: "Убирать инструкторов", block: "Приостанавливать доступ", rights: "Выдавать права (только свои)", logs: "Кнопка «Сервер»: действия", data: "Кнопка «Сервер»: данные и очистка" };
+const RIGHTS = { penalty: "Снимать баллы за вопрос (до половины)", create: "Создавать аттестации", retake: "Разрешать пересдачу", cooldown: "Назначать КД пересдачи", grade: "Менять баллы и отметки", approve: "Утверждать результат и аттестовывать", unapprove: "Отменять утверждение и аттестацию", attested: "Смотреть аттестованных", ref: "Видеть эталоны и банк вопросов", download: "Скачивать банк вопросов", upload: "Загружать банк вопросов", history: "Смотреть архив тестов", report: "Скачивать отчёты", delete: "Удалять тесты в корзину", trash: "Корзина: смотреть", restore: "Корзина: возвращать тесты", purge: "Удалять из корзины навсегда", staff: "Раздел «Сотрудники»", uid: "Видеть UID сотрудников", nick: "Менять ники", rank: "Менять звания", task: "Писать задания", addStaff: "Добавлять инструкторов", removeStaff: "Убирать инструкторов", block: "Приостанавливать доступ", rights: "Выдавать права (только свои)", logs: "Смотреть действия", logsErase: "Удалять записи логов", data: "Смотреть данные", dataErase: "Удалять данные", backup: "Скачивать копию базы" };
 const allowedBy = (rights, key) => rights?.[key] === true;
 let canManage = false;
 const RANKS = ["Инструктор УКиА", "Старший инструктор УКиА", "Зам. начальника УКиА", "Начальник УКиА"];
@@ -1422,7 +1422,7 @@ async function openRights(box, id, nick, rank) {
   try {
     const mine = me === HEAD ? {} : (await ref("perms/" + me).once("value")).val() || {};
     const can = k => me === HEAD || mine[k] === true, others = id !== HEAD && id !== me;
-    const now = me === HEAD || (others && ["rights", "block", "removeStaff", "manage"].some(can)) ? (await ref("perms/" + id).once("value")).val() || {} : {};
+    const now = me === HEAD || (others && ["rights", "block", "removeStaff", "nick", "rank", "task"].some(can)) ? (await ref("perms/" + id).once("value")).val() || {} : {};
     const wrap = make("div"); wrap.className = "staff-edit"; wrap.onclick = e => e.stopPropagation();
     const sectionsBox = make("div");
     wrap.append(sectionsBox);
@@ -1437,16 +1437,16 @@ async function openRights(box, id, nick, rank) {
     const field = (parent, title, input, onsave) => { input.onchange = () => onsave(input.value.trim()); parent.append(make("div", title), input); };
 
     const profile = section("👤 Профиль");
-    if (!can("manage")) profile.classList.add("hidden");
+    if (!can("nick") && !can("rank")) profile.classList.add("hidden");
     const pick = make("select"); if (!RANKS.includes(rank)) { const none = make("option", "Выберите звание"); none.value = ""; none.disabled = true; none.hidden = true; pick.append(none); }
     RANKS.forEach(r => pick.append(make("option", r))); pick.value = RANKS.includes(rank) ? rank : "";
-    field(profile, "Звание", pick, v => save("ranks/" + id, v).then(() => box.children[1].textContent = v));
+    if (can("rank")) field(profile, "Звание", pick, v => save("ranks/" + id, v).then(() => box.children[1].textContent = v));
     const own = make("input"); own.maxLength = 40; own.placeholder = "Введите своё звание"; if (!RANKS.includes(rank)) own.value = rank;
-    field(profile, "Своё звание", own, v => v && save("ranks/" + id, v).then(() => box.children[1].textContent = v));
+    if (can("rank")) field(profile, "Своё звание", own, v => v && save("ranks/" + id, v).then(() => box.children[1].textContent = v));
     const name = make("input"); name.value = nick; name.maxLength = 30;
-    field(profile, "Ник", name, v => v && save("staff/" + id + "/nick", v).then(() => { box.children[0].textContent = v; if (id === HEAD) myNick = window.headNick = v; }));
+    if (can("nick")) field(profile, "Ник", name, v => v && save("staff/" + id + "/nick", v).then(() => { box.children[0].textContent = v; if (id === HEAD) myNick = window.headNick = v; }));
 
-    if (id !== HEAD && (me === HEAD || (others && ["rights", "block", "removeStaff", "manage"].some(can)))) {
+    if (id !== HEAD && (me === HEAD || (others && ["rights", "block", "removeStaff", "nick", "rank", "task"].some(can)))) {
       const boxes = {};
       const toggle = (parent, key, text, checked) => {
         const line = make("label"), c = make("input");
@@ -1455,13 +1455,13 @@ async function openRights(box, id, nick, rank) {
         c.disabled = !["blocked"].includes(key) && me !== HEAD && !c.checked && mine[key] !== true;
         line.append(make("span", text), c); parent.append(line); boxes[key] = c;
       };
-      [["📝 Экзамены и проверка", ["create", "retake", "cooldown", "grade", "penalty", "approve", "unapprove", "attested"]], ["📚 Банк и эталоны", ["ref", "download", "upload"]], ["🗄 Архив и отчёты", ["history", "report", "delete", "trash", "purge"]], ["👥 Состав", ["staff", "manage", "addStaff", "removeStaff", "block", "rights"]], ["🖥 Сервер", ["logs", "data"]]]
+      [["📝 Экзамены и проверка", ["create", "retake", "cooldown", "grade", "penalty", "approve", "unapprove", "attested"]], ["📚 Банк и эталоны", ["ref", "download", "upload"]], ["🗄 Архив и отчёты", ["history", "report", "delete", "trash", "restore", "purge"]], ["👥 Состав", ["staff", "uid", "nick", "rank", "task", "addStaff", "removeStaff", "block", "rights"]], ["🖥 Сервер", ["logs", "logsErase", "data", "dataErase", "backup"]]]
         .forEach(([title, keys]) => { if (!can("rights")) return; const d = section(title); keys.forEach(k => toggle(d, k, RIGHTS[k], allowedBy(now, k))); });
 
       const extra = section("⚙️ Служебные настройки");
       if (can("block")) toggle(extra, "blocked", "⛔ Приостановить доступ", now.blocked === true);
       const note = make("input"); note.maxLength = 200; note.value = now.note || "";
-      if (can("manage")) field(extra, "Задание инструктору (он увидит его в меню)", note, v => save(`perms/${id}/note`, v || null));
+      if (can("task")) field(extra, "Задание инструктору (он увидит его в меню)", note, v => save(`perms/${id}/note`, v || null));
       extra.append(button("Скопировать UID", () => navigator.clipboard.writeText(id).catch(() => alert(id))),
         ...(can("removeStaff") ? [button("Убрать из инструкторов", async () => {
           if (!window.askReason(`Убрать «${nick}» из инструкторов?`)) return;
@@ -1503,7 +1503,7 @@ document.querySelector(".emblem").onclick = async () => {
     const all = (await ref("staff").once("value")).val() || {};
     const ranks = (await ref("ranks").once("value")).val() || {};
     const own_ = me === HEAD ? {} : (await ref(`perms/${me}`).once("value")).val() || {};
-    canManage = me === HEAD || ["manage", "rights", "block", "removeStaff"].some(k => own_[k] === true);
+    canManage = me === HEAD || ["nick", "rank", "task", "rights", "block", "removeStaff"].some(k => own_[k] === true);
     if (me === HEAD) Object.keys((await ref("instructors").once("value")).val() || {}).forEach(id => { all[id] = all[id] || { nick: "Ещё не входил" }; });
     if (me === HEAD) all[HEAD] = { nick: all[HEAD]?.nick || "Руководство" }; else delete all[HEAD];
     const list = Object.entries(all).sort((a, b) => (b[0] === HEAD) - (a[0] === HEAD));
@@ -1511,7 +1511,7 @@ document.querySelector(".emblem").onclick = async () => {
       const box = make("div", undefined, "task");
       const rank = id === HEAD ? ranks[id] || "test" : (ranks[id] || "Инструктор УКиА").replace(/^(Старший инструктор|Инструктор)$/, "$1 УКиА");
       box.append(make("b", s.nick), make("div", rank, "small"));
-      if (me === HEAD) box.append(make("div", "UID: " + id, "small"));
+      if (me === HEAD || document.body.classList.contains("can-uid")) box.append(make("div", "UID: " + id, "small"));
       if (me === HEAD || (canManage && id !== HEAD)) {
         const gear = button("Настроить", async () => {
           const panel = box.querySelector(".staff-edit");
@@ -1562,7 +1562,7 @@ if (!examCode && !invalidExamCode) {
           if (v.blocked) { alert("Ваш доступ приостановлен."); return firebase.auth().signOut().then(() => location.reload()); }
           Object.keys(RIGHTS).forEach(k => document.body.classList.toggle("no-" + k, !allowedBy(v, k)));
           document.body.classList.toggle("can-cooldown", allowedBy(v, "cooldown"));
-          ["delete", "purge", "addStaff"].forEach(k => document.body.classList.toggle("can-" + k, allowedBy(v, k)));
+          ["delete", "purge", "addStaff", "uid"].forEach(k => document.body.classList.toggle("can-" + k, allowedBy(v, k)));
           document.body.classList.toggle("can-retake", allowedBy(v, "retake"));
           let note = document.getElementById("taskNote");
           if (!note) { note = make("div", undefined, "task"); note.id = "taskNote"; $("examinerSetup").prepend(note); }
@@ -2047,10 +2047,10 @@ async function load() {
           const full = await window.unlock(code, JSON.parse(JSON.stringify(d)));
           view.append(fullReport(code, full, [`Удалил: ${deleter} · ${when(d.deletedAt)}`]));
         }),
-        button("↩ Вернуть", () => {
+        Object.assign(button("↩ Вернуть", () => {
           const { deletedAt, deletedBy, ...exam } = d;
           db.ref().update({ ["exams/" + code]: exam, ["trash/" + code]: null }).then(load).catch(fail("восстановление"));
-        }));
+        }), { id: "", className: "secondary restore" }));
       {
         const wipe = button("Удалить окончательно", () => {
           if (window.askReason(`Удалить «${d.candidate}» окончательно? Вернуть будет нельзя.`)) { const why = window.reason; db.ref().update(Object.fromEntries(["keys", "attempts", "retakes", "qk"].map(r => [`${r}/${code}`, null]))).catch(() => {}).then(() => { window.reason = why; return db.ref("trash/" + code).remove(); }).then(load).catch(fail("удаление")); }
@@ -2384,7 +2384,7 @@ window.fullReport = (code, d, extra = []) => {
     if (root === "trash" && !v) log("trash", "Удалил тест окончательно", id);
     if (root === "bank") log("bank", "Загрузил банк вопросов");
   }
-  const RIGHT_NAMES = { penalty: "Снятие баллов", removeStaff: "Удаление инструкторов", block: "Приостановка доступа", rights: "Выдача прав", data: "Данные сервера", delete: "Удаление тестов", purge: "Очистка корзины", addStaff: "Добавление инструкторов", attested: "Аттестованные", report: "Скачивание отчётов", upload: "Загрузка банка", download: "Скачивание банка", create: "Создавать экзамены", cooldown: "КД пересдачи", history: "Архив тестов", ref: "Эталоны и банк", grade: "Менять баллы", approve: "Утверждать", unapprove: "Отменять подтверждение", retake: "Разрешать пересдачу", staff: "Раздел «Сотрудники»", manage: "Настройка сотрудников", trash: "Корзина", logs: "Логи", blocked: "Доступ приостановлен", note: "Задание" };
+  const RIGHT_NAMES = { uid: "Просмотр UID", nick: "Смена ников", rank: "Смена званий", task: "Задания", restore: "Возврат из корзины", logsErase: "Удаление логов", dataErase: "Удаление данных", backup: "Копия базы", penalty: "Снятие баллов", removeStaff: "Удаление инструкторов", block: "Приостановка доступа", rights: "Выдача прав", data: "Данные сервера", delete: "Удаление тестов", purge: "Очистка корзины", addStaff: "Добавление инструкторов", attested: "Аттестованные", report: "Скачивание отчётов", upload: "Загрузка банка", download: "Скачивание банка", create: "Создавать экзамены", cooldown: "КД пересдачи", history: "Архив тестов", ref: "Эталоны и банк", grade: "Менять баллы", approve: "Утверждать", unapprove: "Отменять подтверждение", retake: "Разрешать пересдачу", staff: "Раздел «Сотрудники»", manage: "Настройка сотрудников", trash: "Корзина", logs: "Логи", blocked: "Доступ приостановлен", note: "Задание" };
   ["set", "update", "remove"].forEach(name => proto[name] = function (...args) {
     const path = decodeURIComponent(new URL(this.toString()).pathname).replace(/^\/|\/$/g, "");
     const result = orig[name].apply(this, args);
@@ -2453,16 +2453,16 @@ window.fullReport = (code, d, extra = []) => {
     const backup = el("button", "⬇ Копия базы"), refresh = el("button", "↻ Обновить");
     backup.onclick = () => { download(`backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(Object.fromEntries(names.map(n => [n, DATA[n]])), null, 1)); log("data", "Скачал копию базы"); };
     refresh.onclick = () => loadData();
-    summary.append(el("b", `Занято ${kb(total)} из 1 ГБ`), meter, backup, refresh);
+    summary.append(el("b", `Занято ${kb(total)} из 1 ГБ`), meter, ...(can("backup") ? [backup] : []), refresh);
     DATA.actions = DATA.logs && Object.fromEntries(Object.entries(DATA.logs).filter(([, x]) => !JOURNAL.includes(x.type)));
     DATA.journal = DATA.logs && Object.fromEntries(Object.entries(DATA.logs).filter(([, x]) => JOURNAL.includes(x.type)));
     const groups = [
-      ["📜 Записи логов", "actions", "at", ["logs"], can("data"), v => `${v.nick}: ${v.text}`],
-      ["🗄 Тесты в архиве", "exams", "createdAt", ["exams", "keys", "attempts", "retakes", "qk"], head || (can("data") && can("delete") && can("purge")), v => `${v.candidate}${v.status === "started" ? " · проходит сейчас" : ""}`, (k, v) => !keep.has(k) && v.status !== "started"],
-      ["🗑 Корзина", "trash", "deletedAt", ["trash", "keys", "attempts", "retakes", "qk"], can("purge"), v => v.candidate],
-      ["🎓 Аттестованные", "attested", "at", ["attested"], head || (can("data") && can("unapprove")), v => `${v.nick} · ${v.score}/100`],
-      ["👥 Сотрудники", "staff", null, ["instructors", "perms", "ranks", "staff"], head || (can("data") && can("removeStaff")), v => v.nick, k => k !== HEAD && k !== uid],
-      ["📒 Журнал «Данные»", "journal", "at", ["logs"], can("data"), v => `${v.nick}: ${v.text}${v.reason ? " · " + v.reason : ""}`]
+      ["📜 Записи логов", "actions", "at", ["logs"], can("logsErase"), v => `${v.nick}: ${v.text}`],
+      ["🗄 Тесты в архиве", "exams", "createdAt", ["exams", "keys", "attempts", "retakes", "qk"], head || (can("dataErase") && can("delete") && can("purge")), v => `${v.candidate}${v.status === "started" ? " · проходит сейчас" : ""}`],
+      ["🗑 Корзина", "trash", "deletedAt", ["trash", "keys", "attempts", "retakes", "qk"], head || (can("dataErase") && can("purge")), v => v.candidate],
+      ["🎓 Аттестованные", "attested", "at", ["attested"], head || (can("dataErase") && can("unapprove")), v => `${v.nick} · ${v.score}/100`],
+      ["👥 Сотрудники", "staff", null, ["instructors", "perms", "ranks", "staff"], head || (can("dataErase") && can("removeStaff")), v => v.nick, k => k !== HEAD && k !== uid],
+      ["📒 Журнал «Данные»", "journal", "at", ["logs"], can("logsErase"), v => `${v.nick}: ${v.text}${v.reason ? " · " + v.reason : ""}`]
     ];
     const cards = groups.map(([title, key, at, roots, allowed, label, filter]) => {
       const data = DATA[key], card = el("details", undefined, "task dgroup");
@@ -2474,7 +2474,8 @@ window.fullReport = (code, d, extra = []) => {
       const boxes = [], rows_ = el("div");
       const erase = async chosen => {
         if (!chosen.length) return;
-        const reason = window.askReason(`Удалить из «${title}»: ${chosen.length} шт.? Вернуть будет нельзя.`);
+        const risky = key === "exams" ? chosen.filter(id => keep.has(id) || data[id].status === "started").length : 0;
+        const reason = window.askReason(`Удалить из «${title}»: ${chosen.length} шт.?${risky ? ` Из них аттестованных или проходящих сейчас: ${risky}.` : ""} Вернуть будет нельзя.`);
         window.reason = "";
         if (!reason) return;
         const what_ = chosen.slice(0, 3).map(id => label(data[id])).join(", ").slice(0, 150);
@@ -2490,7 +2491,7 @@ window.fullReport = (code, d, extra = []) => {
         ids.slice(shown).forEach(id => {
           const v = data[id], row = el("div", undefined, "drow"), info = el("label"), text = el("span");
           const may = roots && allowed && (!filter || filter(id, v));
-          text.append(el("b", label(v)), el("small", at ? when(v[at]) : id));
+          text.append(el("b", label(v) + (key === "exams" && keep.has(id) ? " · аттестован" : "")), el("small", at ? when(v[at]) : id));
           if (may) {
             const check = el("input"); check.type = "checkbox"; check.value = id; check.dataset.at = v[at] || 0;
             boxes.push(check); info.append(check);
@@ -2571,9 +2572,9 @@ window.fullReport = (code, d, extra = []) => {
     from = [...document.querySelectorAll("main section:not(.hidden)")].filter(s => s !== page); from.forEach(s => s.classList.add("hidden")); page.classList.remove("hidden"); rows.textContent = "Загрузка…";
     dataTab.hidden = auth.currentUser?.uid !== HEAD; logsTab.hidden = false; picked.clear(); canErase = auth.currentUser?.uid === HEAD;
     const uid_ = auth.currentUser?.uid;
-    if (uid_ !== HEAD) db.ref(`perms/${uid_}`).once("value").then(v => { const r = v.val() || {}; logsTab.hidden = r.logs !== true; if (r.logs !== true) show(true); }).catch(() => {});
+    if (uid_ !== HEAD) db.ref(`perms/${uid_}`).once("value").then(v => { const r = v.val() || {}; logsTab.hidden = r.logs !== true; canErase = r.logsErase === true; draw(); if (r.logs !== true) show(true); }).catch(() => {});
     show(false);
-    if (auth.currentUser?.uid !== HEAD) db.ref(`perms/${auth.currentUser?.uid}/data`).once("value").then(v => { dataTab.hidden = v.val() !== true; canErase = v.val() === true; draw(); }).catch(() => {});
+    if (auth.currentUser?.uid !== HEAD) db.ref(`perms/${auth.currentUser?.uid}/data`).once("value").then(v => { dataTab.hidden = v.val() !== true; }).catch(() => {});
     people?.off();
     people = db.ref("staff");
     people.on("value", s => { staff = s.val() || {}; draw(); }, () => {});
@@ -2884,7 +2885,7 @@ main select,#logsPage select{border:1px solid var(--line-strong);border-radius:1
     ref_ = db.ref(`perms/${u.uid}`);
     ref_.on("value", s => {
       const r = s.val() || {};
-      staff.classList.toggle("hidden", !["staff", "manage", "addStaff", "removeStaff", "block", "rights", "logs", "data"].some(k => r[k] === true));
+      staff.classList.toggle("hidden", !["staff", "nick", "rank", "task", "addStaff", "removeStaff", "block", "rights", "logs", "data"].some(k => r[k] === true));
       document.body.classList.toggle("no-staff", staff.classList.contains("hidden"));
       trash.classList.toggle("hidden", !(r.trash || r.purge));
       dl.classList.toggle("hidden", !(r.download && !r.ref));
@@ -2982,6 +2983,7 @@ main input[type=checkbox]:not(.switch input){accent-color:var(--navy);border-rad
 .drow{border-top-color:var(--line)!important}
 #logsPage button.dx{background:#fdecec!important;color:#b42318!important}
 .staff-edit details{padding:12px 14px!important;margin-top:8px}
+body.no-restore button.restore{display:none!important}
 </style>
 </body>
 </html>
