@@ -139,6 +139,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap">
 </head>
 <body>
 <main class="wrap">
@@ -2955,6 +2956,32 @@ main :has(>:has(>.wipe)){display:block!important}
 main :has(>.wipe)>button{flex:1 1 130px;margin:0!important}
 main section.card>select,main section.card>div>select{width:100%;box-sizing:border-box}
 #logsPage .dbar{border:0!important}
+</style>
+<style id="theme">
+:root{--bg:#f1f3f7;--surface:#fff;--surface-2:#e9edf4;--text:#111827;--muted:#667085;--line:#e3e7ee;--line-strong:#d5dbe5;--gold-line:#e3e7ee;--navy:#172033;--brass:#d9b25f}
+html,body{background:var(--bg)!important;color:var(--text)}
+body,button,input,select,textarea{font-family:"Golos Text",system-ui,Roboto,sans-serif!important;-webkit-font-smoothing:antialiased}
+.emblem{color:#000!important;border-color:#000!important}
+.eyebrow,.brand small{text-transform:none!important;letter-spacing:0!important;color:var(--muted)!important;font-weight:500!important}
+main .card,main section.card{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:24px!important;box-shadow:0 12px 32px -18px rgba(17,24,39,.18)!important}
+main h1,main h2{letter-spacing:-.02em}
+main .task,main details,.staff-edit details,#logsPage .lrows>div,main .cards>*{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:none!important}
+main button,#logsBtn,#logsPage button,#attestedPage button{background:var(--surface-2)!important;color:var(--text)!important;border:0!important;border-radius:14px!important;font-weight:600!important;transition:transform .12s,filter .12s;-webkit-tap-highlight-color:transparent}
+main button:active{transform:scale(.97);filter:brightness(.94)}
+main button.primary,#logsPage .tabs button.on{background:var(--navy)!important;color:#fff!important}
+main button.primary{box-shadow:0 8px 20px -8px rgba(23,32,51,.55)!important;border-radius:16px!important}
+main button.dx,main button.wipe{background:#fdecec!important;color:#b42318!important}
+main :focus-visible{outline:2px solid #3b6fd8!important;outline-offset:2px}
+main input:not([type=checkbox]):not([type=radio]),main select,main textarea{background-color:#f6f7fa!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:14px!important;min-height:46px!important}
+main input:focus,main select:focus,main textarea:focus{background-color:#fff!important;border-color:#3b6fd8!important;box-shadow:0 0 0 3px rgba(59,111,216,.16)!important;outline:0!important}
+main input[type=checkbox]:not(.switch input){accent-color:var(--navy);border-radius:6px}
+#logsPage .tabs{background:var(--surface-2);padding:4px;border-radius:16px;gap:4px}
+#logsPage .tabs button{border-radius:12px!important}
+#logsPage .tabs button:not(.on){background:transparent!important;color:var(--muted)!important}
+#logsPage div>div{border-bottom-color:var(--line)}
+.drow{border-top-color:var(--line)!important}
+#logsPage button.dx{background:#fdecec!important;color:#b42318!important}
+.staff-edit details{padding:12px 14px!important;margin-top:8px}
 </style>
 </body>
 </html>
