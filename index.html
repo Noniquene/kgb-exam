@@ -2413,7 +2413,7 @@ window.fullReport = (code, d, extra = []) => {
   const open = document.createElement("button"), page = document.createElement("section");
   open.id = "logsBtn"; open.type = "button"; open.textContent = "Сервер"; open.className = "hidden";
   page.id = "logsPage"; page.className = "card hidden";
-  const back = document.createElement("button"), who_ = document.createElement("select"), what = document.createElement("select"), rows = document.createElement("div");
+  const back = document.createElement("button"), who_ = document.createElement("select"), what = document.createElement("select"), rows = document.createElement("div"); rows.className = "lrows";
   back.textContent = "← Назад";
   const tabs = document.createElement("div"), logsTab = document.createElement("button"), dataTab = document.createElement("button");
   const logsBox = document.createElement("div"), dataBox = document.createElement("div"), age = document.createElement("select"), list = document.createElement("div");
@@ -2539,10 +2539,11 @@ window.fullReport = (code, d, extra = []) => {
     if (!list.length) rows.textContent = "Записей нет.";
   }
   who_.onchange = what.onchange = draw;
-  const close = () => { if (!page.classList.contains("hidden")) $("examinerSetup").classList.remove("hidden"); page.classList.add("hidden"); query?.off(); query = null; people?.off(); people = null; };
+  let from = [];
+  const close = () => { if (!page.classList.contains("hidden")) from.forEach(s => s.classList.remove("hidden")); page.classList.add("hidden"); query?.off(); query = null; people?.off(); people = null; };
   back.onclick = close;
   open.onclick = () => {
-    $("examinerSetup").classList.add("hidden"); page.classList.remove("hidden"); rows.textContent = "Загрузка…";
+    from = [...document.querySelectorAll("main section:not(.hidden)")].filter(s => s !== page); from.forEach(s => s.classList.add("hidden")); page.classList.remove("hidden"); rows.textContent = "Загрузка…";
     dataTab.hidden = auth.currentUser?.uid !== HEAD; logsTab.hidden = false;
     const uid_ = auth.currentUser?.uid;
     if (uid_ !== HEAD) db.ref(`perms/${uid_}`).once("value").then(v => { const r = v.val() || {}; logsTab.hidden = r.logs !== true; if (r.logs !== true) show(true); }).catch(() => {});
@@ -2769,6 +2770,7 @@ main select,#logsPage select{border:1px solid var(--line-strong);border-radius:1
 .dcard{display:flex!important;flex-direction:column;gap:4px;margin:0!important}
 .dcard .big{font-size:28px;font-weight:700}
 .dcard button{margin-top:auto!important}
+#logsPage .lrows{border:0!important}
 #logsPage progress{width:100%;height:14px;margin:10px 0}
 #logsPage .dcard button,#logsPage .task button{margin-right:8px}
 .switch input:disabled+*,.switch:has(input:disabled){opacity:.45}
@@ -2848,7 +2850,6 @@ main select,#logsPage select{border:1px solid var(--line-strong);border-radius:1
   const trash = add("menuTrash", "🗑 Корзина", () => { history_.click(); $("trashBtn").onclick(); });
   const dl = add("menuDownload", "⬇ Скачать банк", () => downloadText("bank.json", JSON.stringify(window.bankData || { questions: bank }, null, 1)));
   const server = $("logsBtn");
-  if (server) { server.classList.add("secondary"); server.style.float = "none"; logout ? logout.before(server) : menu.append(server); }
   [staff, trash, dl].forEach(b => b.classList.add("hidden"));
   let ref_ = null;
   firebase.auth().onAuthStateChanged(u => {
@@ -2858,7 +2859,7 @@ main select,#logsPage select{border:1px solid var(--line-strong);border-radius:1
     ref_ = db.ref(`perms/${u.uid}`);
     ref_.on("value", s => {
       const r = s.val() || {};
-      staff.classList.toggle("hidden", !["staff", "manage", "addStaff", "removeStaff", "block", "rights"].some(k => r[k] === true));
+      staff.classList.toggle("hidden", !["staff", "manage", "addStaff", "removeStaff", "block", "rights", "logs", "data"].some(k => r[k] === true));
       document.body.classList.toggle("no-staff", staff.classList.contains("hidden"));
       trash.classList.toggle("hidden", !(r.trash || r.purge));
       dl.classList.toggle("hidden", !(r.download && !r.ref));
@@ -2905,6 +2906,18 @@ body.no-penalty .penalty,#observerPanel.locked .penalty input,#observerPanel.loc
   z-index: 2;
   margin: 0 !important;
 }
+
+/* Единый стиль разделов «Сотрудники» и «Сервер» */
+#logsBtn{top:20px!important;right:16px!important;height:38px!important;min-height:38px!important;padding:8px 14px!important;font-size:14px!important}
+#logsPage .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+#logsPage .tabs button{margin:0!important}
+#logsPage select{display:block;width:100%;box-sizing:border-box;min-height:42px!important;margin:0 0 8px!important;border:1px solid var(--line-strong)!important;border-radius:11px!important}
+#logsPage .lrows>div{border:1px solid var(--gold-line)!important;border-radius:14px;padding:14px;margin-top:8px;font-size:13px;line-height:1.55}
+#logsPage .lrows>div b{font-size:16px}
+#logsPage .lrows>div br:last-child{display:none}
+#logsPage .lrows{border:0!important}
+#logsPage progress{width:100%;height:8px;accent-color:#233956;margin:8px 0}
+.senior-only input{border-color:var(--line-strong)!important}
 </style>
 </body>
 </html>
