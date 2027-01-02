@@ -1168,7 +1168,7 @@ $("obsLiveHint").before(info, list);
 const hideOld = () => ["obsLiveHint", "obsLog"].forEach(id => $(id).style.display = "none");
 hideOld();
 let data = null;
-const points = (d, i) => Math.max(0, (d.manual?.[i] ?? d.answers?.[i]?.awarded ?? 0) - (d.penalty?.[i] || 0));
+const points = (d, i) => Math.round(Math.max(0, (d.manual?.[i] ?? d.answers?.[i]?.awarded ?? 0) - (d.penalty?.[i] || 0)) * 100) / 100;
 const total = d => Math.min(100, Math.round((d.answers || []).reduce((s, x, i) => s + points(d, i), 0)));
 
 const LEVEL = { mandatory: "Обязательный", easy: "Лёгкий", medium: "Средний", hard: "Сложный" };
@@ -1236,7 +1236,7 @@ function render(code) {
       const half = Math.floor(q.max * 50) / 100, cut = d.penalty?.[i] || 0;
       const row = el("div"), amount = el("input");
       row.className = "penalty";
-      amount.type = "number"; amount.step = "0.1"; amount.min = 0; amount.max = half; amount.value = cut || "";
+      amount.type = "number"; amount.step = "0.01"; amount.min = 0; amount.max = half; amount.value = cut || "";
       amount.placeholder = `до ${half}`;
       row.append(el("div", cut ? `Снято: ${cut} б. · итог ${points(d, i)} из ${q.max}` : `Снять баллы (не больше ${half})`), amount, btn("Снять", () => {
         const v = Math.max(0, Math.min(half, Math.round((Number(amount.value) || 0) * 100) / 100));
@@ -1462,7 +1462,7 @@ async function openRights(box, id, nick, rank) {
       if (can("block")) toggle(extra, "blocked", "⛔ Приостановить доступ", now.blocked === true);
       const note = make("input"); note.maxLength = 200; note.value = now.note || "";
       if (can("task")) field(extra, "Задание инструктору (он увидит его в меню)", note, v => save(`perms/${id}/note`, v || null));
-      extra.append(button("Скопировать UID", () => navigator.clipboard.writeText(id).catch(() => alert(id))),
+      extra.append(...(can("uid") ? [button("Скопировать UID", () => navigator.clipboard.writeText(id).catch(() => alert(id)))] : []),
         ...(can("removeStaff") ? [button("Убрать из инструкторов", async () => {
           if (!window.askReason(`Убрать «${nick}» из инструкторов?`)) return;
           try { for (const node of ["instructors/", "perms/", "ranks/", "staff/"]) await ref(node + id).remove(); box.remove(); } catch (e) { fail("удаление сотрудника")(e); }
@@ -1587,7 +1587,7 @@ if (!examCode && !invalidExamCode) {
   const box = make("div", undefined, "task"), label = make("div");
   let data = null, watched = null;
   const approve = button("✓ Утвердить результат", () => {
-    const score = Math.min(100, Math.round((data.answers || []).reduce((s, a, i) => s + (Math.max(0, (data.manual?.[i] ?? a.awarded ?? 0) - (data.penalty?.[i] || 0))), 0)));
+    const score = Math.min(100, Math.round((data.answers || []).reduce((s, a, i) => s + Math.round(Math.max(0, (data.manual?.[i] ?? a.awarded ?? 0) - (data.penalty?.[i] || 0)) * 100) / 100, 0)));
     if (Date.now() - (+approve.dataset.armed || 0) > 6000) {
       approve.dataset.armed = Date.now();
       approve.textContent = `Нажмите ещё раз: утвердить ${score} из 100`;
@@ -1957,27 +1957,41 @@ const pick = (a, n) => shuffle([...a]).slice(0, n);
 buildQuestionSet = () => {
   const stems = t => new Set((t.toLowerCase().match(/[а-яёa-z0-9-]{4,}/g) || []).map(w => w.slice(0, 5)));
   const same_ = (a, b) => { let n = 0; a.forEach(v => b.has(v) && n++); return n / (a.size + b.size - n || 1); };
-  const kept = [];
-  shuffle([...bank]).forEach(x => {
-    const k = { x, q: stems(x.q), a: stems(x.a), n: x.a.toLowerCase().replace(/[^а-яёa-z0-9]/g, "") };
-    if (!kept.some(o => o.n === k.n || same_(o.q, k.q) >= 0.5 || (same_(o.a, k.a) >= 0.6 && same_(o.q, k.q) >= 0.2))) kept.push(k);
-  });
-  const unique = kept.map(k => k.x);
-  return shuffle(Object.entries(levels).flatMap(([d, level]) => {
-  // сначала берём заданное число из каждого раздела, остаток добираем из любых
-  const same = unique.filter(x => x.d === d);
-  const chosen = sources.flatMap(src => pick(same.filter(x => x.t.startsWith(src.tag)), src[d] || 0));
-  chosen.push(...pick(same.filter(x => !chosen.includes(x)), Math.max(0, level.count - chosen.length)));
-  const open = Math.min(level.open, chosen.length), unit = level.points / (chosen.length + open || 1);
-  // такие вопросы нельзя задавать без вариантов ответа
-  const closedOnly = x => /^(да|нет)[,:]|^запрещено/i.test(x.a) || /из этого|из перечисленного/i.test(x.q) || x.a.length > 80;
-  return shuffle(chosen).sort((a, b) => closedOnly(a) - closedOnly(b)).map((x, i) => {
-    const q = { d, t: x.t, q: x.q, a: x.a, e: x.e || "", key: x.key || null, max: Math.round(unit * (i < open ? 2 : 1) * 100) / 100 };
-    if (i >= open) q.options = shuffle([x.a, ...pick(x.wrong?.length >= 2 ? x.wrong : closest(x, [...new Set(x.pool || ustavPool)].filter(v => v !== x.a)), 3)]);
-    else if (x.full) { q.a = x.full; q.key = x.key || null; }
-    return q;
-  });
-}));
+  const used = [];
+  const fits = (x, strict = true) => {
+    const k = { g: x.group || "", q: stems(x.q), a: stems(x.a), n: x.a.toLowerCase().replace(/[^а-яёa-z0-9]/g, "") };
+    if (strict && used.some(o => (o.g && k.g && o.g === k.g) || o.n === k.n || same_(o.q, k.q) >= 0.5 || (same_(o.a, k.a) >= 0.6 && same_(o.q, k.q) >= 0.2))) return false;
+    if (!strict && used.some(o => (o.g && o.g === k.g) || (o.q.size === k.q.size && same_(o.q, k.q) === 1))) return false;
+    used.push(k);
+    return true;
+  };
+  const take = (pool, count, strict = true) => {
+    const res = [];
+    for (const x of shuffle(pool)) {
+      if (res.length >= count) break;
+      if (fits(x, strict)) res.push(x);
+    }
+    return res;
+  };
+  const closedOnly = x => x.closed === true || /^(да|нет)[,:]|^запрещено/i.test(x.a) || /из этого|из перечислен|какой из|какая из|какое из|какие из|что из|кто из|за какой из/i.test(x.q) || x.a.length > 80;
+  const order = ["hard", "medium", "easy"].filter(d => levels[d]);
+  return shuffle(order.flatMap(d => {
+    const level = levels[d], same = bank.filter(x => x.d === d);
+    const chosen = sources.flatMap(src => take(same.filter(x => x.t.startsWith(src.tag)), src[d] || 0, true));
+    if (chosen.length < level.count) chosen.push(...take(same.filter(x => !chosen.includes(x)), level.count - chosen.length, true));
+    if (chosen.length < level.count) chosen.push(...take(same.filter(x => !chosen.includes(x)), level.count - chosen.length, false));
+    if (chosen.length && chosen.every(closedOnly)) {
+      const extra = take(same.filter(x => !closedOnly(x) && !chosen.includes(x)), 1);
+      if (extra.length) chosen[chosen.length - 1] = extra[0];
+    }
+    const open = Math.min(level.open, chosen.length), unit = level.points / (chosen.length + open || 1);
+    return shuffle(chosen).sort((a, b) => closedOnly(a) - closedOnly(b)).map((x, i) => {
+      const q = { d, t: x.t, q: x.q, a: x.a, e: x.e || "", key: x.key || null, max: Math.round(unit * (i < open ? 2 : 1) * 100) / 100 };
+      if (i >= open) q.options = shuffle([x.a, ...pick(x.wrong?.length >= 2 ? x.wrong : closest(x, [...new Set(x.pool || ustavPool)].filter(v => v !== x.a)), 3)]);
+      else if (x.full) { q.a = x.full; q.key = x.key || null; }
+      return q;
+    });
+  }));
 };
 window.checkBank = data => {
   const list = Array.isArray(data) ? data : data?.questions;
@@ -2286,7 +2300,7 @@ window.optionsList = (q, chosen) => {
 window.fullReport = (code, d, extra = []) => {
   const make = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const view = make("div"), qs = d.questions || [], ans = d.answers || [], hide = document.body.classList.contains("no-ref");
-  const points = i => Math.max(0, (d.manual?.[i] ?? ans[i]?.awarded ?? 0) - (d.penalty?.[i] || 0));
+  const points = i => Math.round(Math.max(0, (d.manual?.[i] ?? ans[i]?.awarded ?? 0) - (d.penalty?.[i] || 0)) * 100) / 100;
   const total = d.approved?.score ?? (d.noKeys ? "? (нет доступа к эталонам)" : Math.min(100, Math.round(ans.reduce((sum, a, i) => sum + points(i), 0))));
   const when = t => t ? new Date(t).toLocaleString("ru-RU") : "—";
   const LEVEL = { mandatory: "Обязательный", easy: "Лёгкий", medium: "Средний", hard: "Сложный" };
